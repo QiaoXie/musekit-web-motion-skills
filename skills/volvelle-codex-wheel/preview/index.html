@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volvelle Codex Wheel · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #15110E;
+      --surface: #241D18;
+      --ink: #F7EFE0;
+      --ink-muted: #C9B99F;
+      --accent: #E2B248;
+      --border: rgba(226,178,72,0.34);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: Georgia, 'Times New Roman', serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(18,16,22,0.68);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-family: var(--font-serif);
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 700;
+      letter-spacing: 0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.82);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Volvelle Codex Wheel"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>VOLVELLE // CODEX</div>
+    <div class="nav-meta"><span>PAPER VOLVELLE</span><span>LUNAR APERTURE</span><span>SILK INDEX</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">ALIGN SYZYGY</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ ROTATING PARCHMENT DISCS & SILK INDEX THREAD ]</div>
+    <h1 class="headline">VOLVELLE</h1>
+  </main>
+  <script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.44, t = 8, aligned = false;
+  const MONTHS = ['IAN','FEB','MAR','APR','MAI','IUN','IUL','AUG','SEP','OCT','NOV','DEC'];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { aligned = !aligned; });
+
+  function drawParchmentDisc(r, fillA, fillB){
+    const g = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.05, 0, 0, r);
+    g.addColorStop(0, fillA);
+    g.addColorStop(1, fillB);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3D2B1B';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function render(){
+    if(!reduced) t += 0.012;
+
+    // Dark leather-bound codex cover backdrop
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.43, 40, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#2B221B');
+    bg.addColorStop(0.6, '#15110E');
+    bg.addColorStop(1, '#090705');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Blind-tooled gold corner borders on leather binding
+    const m = 44;
+    ctx.strokeStyle = 'rgba(226,178,72,0.26)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(m, 76, W - m * 2, H - 224);
+
+    const cx = W * 0.5;
+    const cy = H * 0.43;
+    const R = Math.min(W, H) * 0.305;
+
+    const targetA = aligned ? -Math.PI * 0.5 : (t * 0.16 + (mx - 0.5) * 1.4);
+    const targetB = aligned ? -Math.PI * 0.5 : (-t * 0.26 + (my - 0.45) * 1.5);
+    const threadA = aligned ? -Math.PI * 0.5 : Math.atan2(my * H - cy, mx * W - cx);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Base Layer 1: Stationary Calendar Parchment Wheel
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 26;
+    drawParchmentDisc(R, '#F4E8CD', '#D8C298');
+    ctx.shadowColor = 'transparent';
+
+    ctx.font = '700 11px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for(let i = 0; i < 12; i++){
+      const a = (i / 12) * Math.PI * 2 - Math.PI * 0.5;
+      ctx.strokeStyle = 'rgba(61,43,27,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * R * 0.78, Math.sin(a) * R * 0.78);
+      ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+      ctx.stroke();
+
+      const mid = a + Math.PI / 12;
+      ctx.save();
+      ctx.translate(Math.cos(mid) * R * 0.89, Math.sin(mid) * R * 0.89);
+      ctx.rotate(mid + Math.PI * 0.5);
+      ctx.fillStyle = i % 3 === 0 ? '#A62B24' : '#2B1D12';
+      ctx.fillText(MONTHS[i], 0, 0);
+      ctx.restore();
+    }
+
+    // Layer 2: Rotating Lunar & Zodiac Parchment Volvelle with Finger Tab
+    ctx.save();
+    ctx.rotate(targetA);
+    ctx.shadowColor = 'rgba(0,0,0,0.38)';
+    ctx.shadowBlur = 14;
+    drawParchmentDisc(R * 0.76, '#EFE0BE', '#CDB485');
+    ctx.shadowColor = 'transparent';
+
+    // Protruding parchment pointer tab
+    ctx.fillStyle = '#A62B24';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.74, -10);
+    ctx.lineTo(R * 0.90, 0);
+    ctx.lineTo(R * 0.74, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3D2B1B'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Degree tick ring on Layer 2
+    for(let i = 0; i < 36; i++){
+      const a = (i / 36) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * R * 0.67, Math.sin(a) * R * 0.67);
+      ctx.lineTo(Math.cos(a) * R * 0.75, Math.sin(a) * R * 0.75);
+      ctx.strokeStyle = i % 3 === 0 ? '#A62B24' : 'rgba(61,43,27,0.45)';
+      ctx.lineWidth = i % 3 === 0 ? 1.6 : 1;
+      ctx.stroke();
+    }
+
+    // Cut-out circular lunar aperture showing night sky & golden moon phase
+    const apX = 0, apY = -R * 0.44, apR = R * 0.14;
+    ctx.fillStyle = '#101829';
+    ctx.beginPath(); ctx.arc(apX, apY, apR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#E2B248'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = '#F7E396';
+    ctx.beginPath(); ctx.arc(apX, apY, apR * 0.68, 0, Math.PI * 2); ctx.fill();
+    if(!aligned){
+      ctx.fillStyle = '#101829';
+      ctx.beginPath(); ctx.arc(apX + apR * 0.34, apY - apR * 0.08, apR * 0.62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Layer 3: Inner Solar Pointer Disc
+    ctx.save();
+    ctx.rotate(targetB);
+    ctx.shadowColor = 'rgba(0,0,0,0.34)';
+    ctx.shadowBlur = 10;
+    drawParchmentDisc(R * 0.36, '#F7ECD4', '#D9C08F');
+    ctx.shadowColor = 'transparent';
+
+    // Golden sun pointer arm
+    ctx.fillStyle = '#E2B248';
+    ctx.strokeStyle = '#3D2B1B';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(R * 0.30, -7);
+    ctx.lineTo(R * 0.66, 0);
+    ctx.lineTo(R * 0.30, 7);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Engraved 8-point compass rose at center
+    for(let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * R * 0.28, Math.sin(a) * R * 0.28);
+      ctx.strokeStyle = i % 2 === 0 ? '#A62B24' : '#3D2B1B';
+      ctx.lineWidth = i % 2 === 0 ? 1.8 : 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crimson Silk Index Thread tied to the central grommet
+    ctx.strokeStyle = '#C92A2A';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(threadA) * R * 1.14, Math.sin(threadA) * R * 1.14);
+    ctx.stroke();
+
+    // Gold brass bead at thread end & center rivet
+    ctx.fillStyle = '#E2B248';
+    ctx.beginPath(); ctx.arc(Math.cos(threadA) * R * 1.14, Math.sin(threadA) * R * 1.14, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3D2B1B'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    ctx.fillStyle = '#A62B24';
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#E2B248'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

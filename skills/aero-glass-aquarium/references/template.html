@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aero Glass Aquarium · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #DEF7F9;
+      --surface: #FFFFFF;
+      --ink: #083344;
+      --ink-muted: #2A6073;
+      --accent: #0891B2;
+      --border: rgba(8,51,68,0.14);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.82);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 22px rgba(255,255,255,0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Aero Glass Aquarium"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>AQUA // CAUSTIC</div>
+    <div class="nav-meta"><span>WATER CAUSTICS</span><span>GLASS KOI</span><span>OXYGEN STREAM</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">AIRSTONE PLUME</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ SUNLIT GLASS WATER, LEAVES & RISING BUBBLES ]</div>
+    <h1 class="headline">CLEARWATER</h1>
+  </main>
+<script>
+/* ENGINE:BEGIN */
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.0, mx = 0.5, my = 0.4, plume = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const bubbles = Array.from({ length: 42 }, (_, i) => ({
+    x: 0.12 + ((i * 23) % 76) / 100,
+    y: ((i * 37) % 85) / 100,
+    r: 4 + (i % 5) * 3.8,
+    sp: 0.001 + (i % 4) * 0.0005,
+    ph: i * 1.1
+  }));
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { plume = 1.0; });
+
+  function drawLeaf(x, baseY, h, sway){
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(sway - 22, -h * 0.55, sway, -h);
+    ctx.quadraticCurveTo(sway + 22, -h * 0.48, 0, 0);
+    const lg = ctx.createLinearGradient(0, -h, 0, 0);
+    lg.addColorStop(0, 'rgba(74,222,128,0.68)');
+    lg.addColorStop(1, 'rgba(13,148,136,0.38)');
+    ctx.fillStyle = lg;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGoldfish(x, y, ang, scale){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.scale(scale, scale);
+    const wag = Math.sin(t * 5.2 + scale * 3) * 10;
+
+    // Translucent tail fin
+    ctx.beginPath();
+    ctx.moveTo(-22, 0);
+    ctx.quadraticCurveTo(-42, -18 + wag, -54, -20 + wag);
+    ctx.quadraticCurveTo(-40, wag * 0.5, -54, 20 + wag);
+    ctx.quadraticCurveTo(-42, 18 + wag, -22, 0);
+    ctx.fillStyle = 'rgba(251,146,60,0.58)';
+    ctx.fill();
+
+    // Glossy teardrop body
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 30, 15, 0, 0, Math.PI * 2);
+    const fg = ctx.createLinearGradient(0, -15, 0, 15);
+    fg.addColorStop(0, '#FDE047');
+    fg.addColorStop(0.5, '#FB923C');
+    fg.addColorStop(1, '#EA580C');
+    ctx.fillStyle = fg;
+    ctx.fill();
+
+    // Gloss highlight on back
+    ctx.beginPath();
+    ctx.ellipse(4, -6, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = '#083344';
+    ctx.beginPath(); ctx.arc(17, -3, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced) t += 0.02;
+    plume *= 0.94;
+
+    // Luminous sunlit glass water gradient
+    const water = ctx.createLinearGradient(0, 0, 0, H);
+    water.addColorStop(0, '#A5F3FC');
+    water.addColorStop(0.45, '#CFFAFE');
+    water.addColorStop(1, '#ECFEFF');
+    ctx.fillStyle = water;
+    ctx.fillRect(0, 0, W, H);
+
+    // Diagonal sunlit water caustic shafts from top surface
+    for(let i = 0; i < 6; i++){
+      const sx = W * (0.12 + i * 0.16) + Math.sin(t * 0.7 + i) * 32 + (mx - 0.5) * 40;
+      const g = ctx.createLinearGradient(sx, 0, sx + 90, H * 0.85);
+      g.addColorStop(0, 'rgba(255,255,255,0.52)');
+      g.addColorStop(0.6, 'rgba(103,232,249,0.16)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(sx - 35, 0);
+      ctx.lineTo(sx + 45, 0);
+      ctx.lineTo(sx + 160, H * 0.88);
+      ctx.lineTo(sx + 20, H * 0.88);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Swaying emerald aquatic leaves flanking left & right
+    drawLeaf(W * 0.10, H * 0.86, H * 0.44, Math.sin(t * 1.1) * 24);
+    drawLeaf(W * 0.15, H * 0.88, H * 0.34, Math.sin(t * 1.3 + 1) * 20);
+    drawLeaf(W * 0.86, H * 0.86, H * 0.42, Math.cos(t * 1.2) * 24);
+    drawLeaf(W * 0.91, H * 0.88, H * 0.32, Math.cos(t * 1.4 + 1) * 18);
+
+    // Two glossy Frutiger Aero goldfish gliding in figure-8 orbits
+    const f1x = W * (0.48 + Math.cos(t * 0.55) * 0.22 + (mx - 0.5) * 0.08);
+    const f1y = H * (0.38 + Math.sin(t * 1.1) * 0.09 + (my - 0.5) * 0.06);
+    const f1ang = Math.atan2(Math.cos(t * 1.1) * 0.09 * H * 1.1, -Math.sin(t * 0.55) * 0.22 * W * 0.55);
+    drawGoldfish(f1x, f1y, f1ang, 1.15);
+
+    const f2x = W * (0.52 - Math.cos(t * 0.48 + 1.4) * 0.24);
+    const f2y = H * (0.48 + Math.sin(t * 0.96 + 1.4) * 0.08);
+    const f2ang = Math.atan2(Math.cos(t * 0.96 + 1.4) * 0.08 * H * 0.96, Math.sin(t * 0.48 + 1.4) * 0.24 * W * 0.48);
+    drawGoldfish(f2x, f2y, f2ang, 0.85);
+
+    // Rising glossy oxygen bubbles
+    for(const b of bubbles){
+      if(!reduced){
+        b.y -= b.sp * (1 + plume * 4.5);
+        if(b.y < -0.05){ b.y = 0.88; b.x = 0.1 + Math.random() * 0.8; }
+      }
+      const bx = b.x * W + Math.sin(t * 2 + b.ph) * 10;
+      const by = b.y * H;
+      ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, b.r * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

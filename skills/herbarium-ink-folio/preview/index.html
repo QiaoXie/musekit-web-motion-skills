@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herbarium Ink Folio · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #F5EFE0;
+      --surface: #FCF9F0;
+      --ink: #221A13;
+      --ink-muted: #554635;
+      --accent: #7A2E2E;
+      --border: rgba(34,26,19,0.16);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: Georgia, 'Times New Roman', serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,250,240,0.84);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-family: var(--font-serif);
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 700;
+      letter-spacing: 0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 22px rgba(245,238,220,0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Herbarium Ink Folio"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>HERBAL // CODEX</div>
+    <div class="nav-meta"><span>IRON-GALL INK</span><span>WATERCOLOR WASH</span><span>FOLIO SPECIMEN</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">NEXT SPECIMEN</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ IRON-GALL BOTANICAL INK & WATERCOLOR WASH ]</div>
+    <h1 class="headline">HERBARIUM</h1>
+  </main>
+  <script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.45, t = 14, specimen = 0;
+  const SPECIMENS = [
+    { latin: 'SALVIA OFFICINALIS', num: 'FOL. XLII', blossom: '#A63A32', leaf: '#4A6B49', branches: 7 },
+    { latin: 'ATROPA BELLADONNA', num: 'FOL. LXVIII', blossom: '#5B3A70', leaf: '#3F6347', branches: 6 },
+    { latin: 'CALENDULA AUREA', num: 'FOL. XIX', blossom: '#C88424', leaf: '#537345', branches: 8 }
+  ];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => {
+    specimen = (specimen + 1) % SPECIMENS.length;
+  });
+
+  function drawWashBlob(x, y, rx, ry, rot, color, alpha){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(rx, ry));
+    g.addColorStop(0, color);
+    g.addColorStop(0.75, color);
+    g.addColorStop(1, 'rgba(245,239,224,0)');
+    ctx.globalAlpha = alpha;
+    ctx.scale(1, ry / rx);
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBotanicalLeaf(x, y, ang, len, leafColor){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    // Soft watercolor wash bleeding slightly past ink
+    drawWashBlob(len * 0.52, 0, len * 0.54, len * 0.24, 0, leafColor, 0.34);
+
+    // Fine iron-gall ink leaf outline + cross-veins
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(len * 0.3, -len * 0.28, len * 0.72, -len * 0.22, len, 0);
+    ctx.bezierCurveTo(len * 0.72, len * 0.22, len * 0.3, len * 0.28, 0, 0);
+    ctx.strokeStyle = '#221A13';
+    ctx.lineWidth = 1.35;
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len * 0.92, 0); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.lineWidth = 0.75;
+    for(let i = 1; i <= 4; i++){
+      const vx = len * (i * 0.19);
+      ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx + len * 0.11, -len * 0.12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx + len * 0.11, len * 0.12); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBlossom(x, y, r, color){
+    drawWashBlob(x, y, r * 1.45, r * 1.45, 0, color, 0.28);
+    ctx.save();
+    ctx.translate(x, y);
+    const petals = 6;
+    for(let i = 0; i < petals; i++){
+      const a = (i / petals) * Math.PI * 2 + Math.sin(t * 0.7) * 0.06;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, r * 0.52, r * 0.28, a, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.25;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#221A13';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+    ctx.fillStyle = '#C89232'; ctx.fill();
+    ctx.strokeStyle = '#221A13'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced) t += 0.016;
+    const sp = SPECIMENS[specimen];
+
+    // Warm rag herbarium paper
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 50, W * 0.5, H * 0.48, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, '#FDFBF4');
+    bg.addColorStop(0.68, '#F5EFE0');
+    bg.addColorStop(1, '#E4D8BC');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Herbarium mounting plate rules & scale bar
+    const padX = Math.max(60, W * 0.09);
+    ctx.strokeStyle = 'rgba(34,26,19,0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(padX, 82, W - padX * 2, H - 230);
+
+    // Right-hand specimen taxonomy label card
+    const cardW = 190, cardX = W - padX - cardW - 24, cardY = 108;
+    if(W > 760){
+      ctx.fillStyle = 'rgba(252,249,240,0.85)';
+      ctx.fillRect(cardX, cardY, cardW, 74);
+      ctx.strokeStyle = 'rgba(34,26,19,0.38)';
+      ctx.strokeRect(cardX, cardY, cardW, 74);
+      ctx.fillStyle = '#7A2E2E';
+      ctx.font = '700 10px monospace';
+      ctx.fillText(sp.num, cardX + 14, cardY + 24);
+      ctx.fillStyle = '#221A13';
+      ctx.font = 'italic 12px Georgia, serif';
+      ctx.fillText(sp.latin, cardX + 14, cardY + 46);
+      // Scale bar ticks
+      ctx.beginPath(); ctx.moveTo(cardX + 14, cardY + 60); ctx.lineTo(cardX + 114, cardY + 60); ctx.stroke();
+      for(let i = 0; i <= 5; i++){
+        ctx.beginPath(); ctx.moveTo(cardX + 14 + i * 20, cardY + 56); ctx.lineTo(cardX + 14 + i * 20, cardY + 64); ctx.stroke();
+      }
+    }
+
+    // Wind sway controlled by pointer
+    const wind = (mx - 0.5) * 44 + Math.sin(t * 1.1) * 14;
+    const baseX = W * 0.48;
+    const groundY = H * 0.62;
+    const stemH = Math.min(H * 0.42, 340);
+
+    // Delicate root system below ground line
+    ctx.strokeStyle = 'rgba(34,26,19,0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(baseX - 110, groundY); ctx.lineTo(baseX + 110, groundY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawWashBlob(baseX, groundY + 34, 64, 34, 0, '#B08A57', 0.22);
+    for(let r = -3; r <= 3; r++){
+      ctx.beginPath();
+      ctx.moveTo(baseX, groundY);
+      ctx.quadraticCurveTo(baseX + r * 16, groundY + 28, baseX + r * 26 + Math.sin(r * 2) * 8, groundY + 58 + Math.abs(r) * 6);
+      ctx.strokeStyle = '#3C2C1E';
+      ctx.lineWidth = 1.4 - Math.abs(r) * 0.14;
+      ctx.stroke();
+    }
+
+    // Main curved ink botanical stem
+    const tipX = baseX + wind;
+    const tipY = groundY - stemH;
+    ctx.beginPath();
+    ctx.moveTo(baseX, groundY);
+    ctx.bezierCurveTo(baseX - 18, groundY - stemH * 0.35, baseX + wind * 0.6, groundY - stemH * 0.72, tipX, tipY);
+    ctx.strokeStyle = '#221A13';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Alternating paired leaves & lateral flowering shoots
+    for(let i = 1; i <= sp.branches; i++){
+      const u = i / (sp.branches + 1);
+      const inv = 1 - u;
+      const sx = inv*inv*inv*baseX + 3*inv*inv*u*(baseX - 18) + 3*inv*u*u*(baseX + wind * 0.6) + u*u*u*tipX;
+      const sy = inv*inv*inv*groundY + 3*inv*inv*u*(groundY - stemH * 0.35) + 3*inv*u*u*(groundY - stemH * 0.72) + u*u*u*tipY;
+      const side = i % 2 === 0 ? 1 : -1;
+      const leafLen = (72 - u * 26) * (0.92 + Math.sin(t + i) * 0.05);
+      const ang = (side > 0 ? -0.45 : Math.PI + 0.45) + wind * 0.004;
+      drawBotanicalLeaf(sx, sy, ang, leafLen, sp.leaf);
+
+      if(i >= sp.branches - 2){
+        const bx = sx + side * (56 - u * 18);
+        const by = sy - 32;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + side * 24, sy - 10, bx, by);
+        ctx.strokeStyle = '#221A13'; ctx.lineWidth = 1.4; ctx.stroke();
+        drawBlossom(bx, by, 17, sp.blossom);
+      }
+    }
+
+    // Crown blossom at stem apex
+    drawBlossom(tipX, tipY, 24, sp.blossom);
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

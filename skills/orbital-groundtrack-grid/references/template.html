@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbital Groundtrack Grid · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #070E19;
+      --surface: #101B2E;
+      --ink: #EEF6FF;
+      --ink-muted: #8CA7C7;
+      --accent: #38BDF8;
+      --border: rgba(56,189,248,0.28);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,18,30,0.68);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.84);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Orbital Groundtrack Grid"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>TELEMETRY // LEO</div>
+    <div class="nav-meta"><span>LEO TELEMETRY</span><span>SOLAR TERMINATOR</span><span>3 CONSTELLATIONS</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">PASSOVER SYNC</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ SINUSOIDAL SATELLITE TRACKS & TERMINATOR ]</div>
+    <h1 class="headline">GROUNDTRACK</h1>
+  </main>
+  <script>
+/* ENGINE:BEGIN */
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.45, t = 14, synced = false;
+
+  const ORBITS = [
+    { name: 'ISS-51.6°', inc: 51.6, period: 1.0, phase: 0.2, color: '#38BDF8' },
+    { name: 'SSO-97.8°', inc: 74.0, period: 1.35, phase: 1.7, color: '#34D399' },
+    { name: 'EOS-63.4°', inc: 63.4, period: 0.85, phase: 3.6, color: '#FBBF24' }
+  ];
+  const GS = [
+    { lon: -116, lat: 35, code: 'GDS' },
+    { lon: -4, lat: 40, code: 'MDS' },
+    { lon: 149, lat: -35, code: 'CDS' },
+    { lon: 15, lat: 78, code: 'SVL' }
+  ];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { synced = !synced; });
+
+  function render(){
+    if(!reduced) t += synced ? 0.022 : 0.011;
+    ctx.fillStyle = '#070E19';
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.max(54, W * 0.06);
+    const topY = 82, botY = H - 178;
+    const mapW = W - padX * 2, mapH = botY - topY;
+    const toPx = (lon, lat) => [padX + ((lon + 180) / 360) * mapW, topY + ((90 - lat) / 180) * mapH];
+
+    // Equirectangular graticule
+    ctx.strokeStyle = 'rgba(140,167,199,0.14)';
+    ctx.lineWidth = 1;
+    for(let lon = -180; lon <= 180; lon += 30){
+      const [x] = toPx(lon, 0);
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, botY); ctx.stroke();
+    }
+    for(let lat = -60; lat <= 60; lat += 30){
+      const [, y] = toPx(0, lat);
+      ctx.strokeStyle = lat === 0 ? 'rgba(56,189,248,0.32)' : 'rgba(140,167,199,0.14)';
+      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX + mapW, y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+    ctx.strokeRect(padX, topY, mapW, mapH);
+
+    // Solar Day / Night Terminator wave shadow
+    const sunLon = ((mx - 0.5) * 260 + t * 8) % 360 - 180;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padX, topY, mapW, mapH);
+    ctx.clip();
+    ctx.beginPath();
+    for(let i = 0; i <= 120; i++){
+      const lon = -180 + (i / 120) * 360;
+      const lat = Math.atan(-Math.cos((lon - sunLon) * Math.PI / 180) / Math.tan(21 * Math.PI / 180)) * 180 / Math.PI;
+      const [px, py] = toPx(lon, lat);
+      if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.lineTo(padX + mapW, botY);
+    ctx.lineTo(padX, botY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(3,8,18,0.52)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.32)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // Ground tracking stations
+    ctx.font = '600 9px monospace';
+    ctx.textAlign = 'center';
+    const gsPx = GS.map(g => {
+      const [gx, gy] = toPx(g.lon, g.lat);
+      ctx.strokeStyle = 'rgba(140,167,199,0.35)';
+      ctx.beginPath(); ctx.arc(gx, gy, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#EEF6FF';
+      ctx.beginPath(); ctx.arc(gx, gy, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8CA7C7';
+      ctx.fillText(g.code, gx, gy + 26);
+      return [gx, gy];
+    });
+
+    // Sinusoidal satellite ground tracks + live footprint rings
+    ORBITS.forEach((orb, idx) => {
+      const shift = t * 18 * orb.period + (mx - 0.5) * 90;
+      ctx.beginPath();
+      let prevX = null;
+      for(let i = 0; i <= 180; i++){
+        const u = i / 180;
+        const lon = ((u * 360 - 180 + shift) % 360 + 540) % 360 - 180;
+        const lat = Math.sin(u * Math.PI * 2 * (idx === 1 ? 2 : 1) + orb.phase) * orb.inc;
+        const [px, py] = toPx(lon, lat);
+        if(prevX === null || Math.abs(px - prevX) > mapW * 0.4) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+        prevX = px;
+      }
+      ctx.strokeStyle = orb.color;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Live satellite position
+      const satU = ((t * 0.085 * orb.period + idx * 0.31) % 1);
+      const satLon = ((satU * 360 - 180 + shift) % 360 + 540) % 360 - 180;
+      const satLat = Math.sin(satU * Math.PI * 2 * (idx === 1 ? 2 : 1) + orb.phase) * orb.inc;
+      const [sx, sy] = toPx(satLon, satLat);
+
+      // Communication footprint circle
+      ctx.fillStyle = orb.color;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath(); ctx.arc(sx, sy, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = orb.color;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Downlink laser line if near any ground station
+      for(const [gx, gy] of gsPx){
+        if(Math.hypot(sx - gx, sy - gy) < 160){
+          ctx.strokeStyle = orb.color;
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(gx, gy); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(sx, sy, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = orb.color;
+      ctx.fillText(orb.name, sx, sy - 12);
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

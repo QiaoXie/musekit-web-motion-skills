@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Botanical Blueprint Tree · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #0B2545;
+    --surface: #13315C;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #B3C9E6;
+    --accent: #38BDF8;
+    --border-subtle: rgba(248,250,252,0.22);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>FLORA // BLUEPRINT</div>
+            <div class="nav-links"><span>BRANCH</span><span>CANOPY</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">SHIFT SPREAD ↻</button>
+          </div>
+          <div class="center-stage" style="justify-content:flex-start;padding-top:14vh;">
+            <div class="eyebrow">[ ARCHITECTURAL L-SYSTEM SPECIMEN ]</div>
+            <h1 class="hero-title">L-SYSTEM</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">RECURSIVE DEPTH 10 &nbsp; WIND PHYSICS</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, t = 1.2, mx = 0.0, spread = 0.34;
+          window.addEventListener('pointermove', e => { mx = (e.clientX / W - 0.5) * 0.45; });
+          document.getElementById('modeBtn').addEventListener('click', () => { spread = spread > 0.42 ? 0.28 : spread + 0.08; });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          function branch(x, y, len, ang, depth) {
+            const x2 = x + Math.cos(ang) * len;
+            const y2 = y + Math.sin(ang) * len;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = depth > 4 ? '#F8FAFC' : '#38BDF8';
+            ctx.globalAlpha = depth > 4 ? 0.85 : 0.72;
+            ctx.lineWidth = Math.max(0.8, depth * 1.15);
+            ctx.stroke();
+            if (depth <= 1) {
+              ctx.beginPath();
+              ctx.arc(x2, y2, 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#FDE047';
+              ctx.globalAlpha = 0.88;
+              ctx.fill();
+              return;
+            }
+            const sway = Math.sin(t + depth * 0.55) * 0.055 + mx * 0.28;
+            branch(x2, y2, len * 0.74, ang - spread + sway, depth - 1);
+            branch(x2, y2, len * 0.72, ang + spread + sway * 0.8, depth - 1);
+          }
+          function draw() {
+            ctx.fillStyle = '#0B2545';
+            ctx.fillRect(0, 0, W, H);
+            t += reduced ? 0 : 0.018;
+            const baseLen = Math.min(W, H) * 0.21;
+            branch(W * 0.5, H * 0.96, baseLen, -Math.PI / 2, 10);
+            ctx.globalAlpha = 1;
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

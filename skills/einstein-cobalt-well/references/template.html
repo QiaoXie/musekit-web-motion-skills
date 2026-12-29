@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Einstein Cobalt Well · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #040712;
+    --surface: #0B142E;
+    --ink-primary: #FFFFFF;
+    --ink-secondary: #A4C0E2;
+    --accent: #38BDF8;
+    --border: rgba(56,189,248,0.3);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.65);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .center-stage { justify-content: flex-start; padding-top: 10vh; }
+          .hero-sub { padding: 6px 16px; border-radius: 999px; background: rgba(4,7,18,0.68); }
+        
+</style>
+</head>
+<body>
+
+          <canvas id="c"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>METRIC // GR</span></div>
+            <nav class="hud-links"><span>FLAMM WELL</span><span>GEODESICS</span><span>GR 3D</span></nav>
+            <button class="hud-btn" id="modeBtn">INCREASE MASS ●</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ SPACETIME CURVATURE FUNNEL ]</p>
+            <h1 class="hero-title">CURVATURE</h1>
+          </main>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('c');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = 0, H = 0, dpr = 1, mx = 0.5, my = 0.5, mass = 1.0;
+          const orbiters = [];
+          for(let i = 0; i < 14; i++) orbiters.push({ r: 0.7 + (i / 14) * 3.4, a: i * 1.1, speed: 0.015 + (1 / (0.6 + i * 0.25)) * 0.025 });
+          function resize(){
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          window.addEventListener('resize', resize); resize();
+          window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+          document.getElementById('modeBtn').addEventListener('click', () => { mass = mass > 1.3 ? 0.8 : 1.65; });
+          function wellDepth(x, z, wx, wz){
+            const d = Math.hypot(x - wx, z - wz);
+            return -2.45 * mass / (d + 0.52);
+          }
+          function proj(x, y, z, rotY, pitch, cx, cy, scale){
+            const x1 = x * Math.cos(rotY) - z * Math.sin(rotY);
+            const z1 = x * Math.sin(rotY) + z * Math.cos(rotY);
+            const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+            const z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch) + 9.5;
+            const f = scale / z2;
+            return { sx: cx + x1 * f, sy: cy - y2 * f, z: z2 };
+          }
+          function draw(now){
+            const t = reduced ? 0.8 : now * 0.00035;
+            ctx.fillStyle = '#040712';
+            ctx.fillRect(0, 0, W, H);
+            const cx = W * 0.5, cy = H * 0.54;
+            const scale = Math.min(W, H) * 1.12;
+            const rotY = t + (mx - 0.5) * 0.6;
+            const pitch = 0.54 + (my - 0.5) * 0.22;
+            const wx = (mx - 0.5) * 1.6, wz = (my - 0.5) * 1.6;
+            const G = 22, range = 4.4;
+            // Draw curved spacetime grid lines (X and Z directions)
+            for(let pass = 0; pass < 2; pass++){
+              for(let i = 0; i <= G; i++){
+                const u = -range + (i / G) * range * 2;
+                ctx.beginPath();
+                for(let j = 0; j <= 44; j++){
+                  const v = -range + (j / 44) * range * 2;
+                  const x = pass === 0 ? u : v;
+                  const z = pass === 0 ? v : u;
+                  const y = wellDepth(x, z, wx, wz);
+                  const pt = proj(x, y, z, rotY, pitch, cx, cy, scale);
+                  if(j === 0) ctx.moveTo(pt.sx, pt.sy); else ctx.lineTo(pt.sx, pt.sy);
+                }
+                const nearCenter = Math.abs(u - (pass === 0 ? wx : wz)) < 1.2;
+                ctx.strokeStyle = nearCenter ? '#38BDF8' : '#6366F1';
+                ctx.globalAlpha = nearCenter ? 0.72 : 0.34;
+                ctx.lineWidth = nearCenter ? 1.3 : 0.9;
+                ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1;
+            // Singularity black sphere resting inside throat
+            const throat = proj(wx, wellDepth(wx, wz, wx, wz) + 0.55, wz, rotY, pitch, cx, cy, scale);
+            ctx.fillStyle = '#000000';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(throat.sx, throat.sy, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Orbiting test particles spiraling down the funnel
+            orbiters.forEach(o => {
+              if(!reduced){
+                o.a += o.speed * (1 + 1.8 / (o.r + 0.4));
+                o.r -= 0.004;
+                if(o.r < 0.35) o.r = 4.1;
+              }
+              const ox = wx + Math.cos(o.a) * o.r;
+              const oz = wz + Math.sin(o.a) * o.r;
+              const oy = wellDepth(ox, oz, wx, wz) + 0.08;
+              const pt = proj(ox, oy, oz, rotY, pitch, cx, cy, scale);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath(); ctx.arc(pt.sx, pt.sy, 3.2, 0, Math.PI * 2); ctx.fill();
+            });
+            if(!reduced) requestAnimationFrame(draw);
+          }
+          draw(0);
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

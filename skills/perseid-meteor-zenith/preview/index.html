@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Perseid Meteor Zenith · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #03050F;
+    --surface: #0B112B;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #A3B4D4;
+    --accent: #60A5FA;
+    --border: rgba(96,165,250,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>PERSEID // AUG</span></div>
+  <div class="hud-links mono"><span>RADIANT</span><span>120/HR</span><span>ION TRAIL</span></div>
+  <button class="hud-btn mono" id="actionBtn">METEOR STORM</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ RADIANT METEOR SHOWER SKY ]</div>
+  <h1 class="hero-title">PERSEID</h1>
+</main>
+<script>
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.6, radX = 0.5, radY = 0.34;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const stars = Array.from({length: 140}, (_, i) => [((i * 197) % 1000) / 1000, ((i * 313) % 1000) / 1000, (i % 3) * 0.5 + 0.6]);
+  const meteors = Array.from({length: 22}, (_, i) => ({
+    ang: (i / 22) * Math.PI * 2 + 0.15,
+    dist: 0.08 + ((i * 37) % 75) / 100,
+    speed: 0.012 + (i % 5) * 0.004,
+    len: 95 + (i % 4) * 45
+  }));
+
+  function triggerStorm(){
+    meteors.forEach(m => { m.dist = 0.05 + Math.random() * 0.25; m.speed = 0.02 + Math.random() * 0.012; });
+  }
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { radX = 0.3 + (e.clientX / W) * 0.4; radY = 0.2 + (e.clientY / H) * 0.28; });
+  document.getElementById('actionBtn').addEventListener('click', triggerStorm);
+
+  function render(){
+    if(!reduced) t += 0.016;
+    ctx.fillStyle = '#03050F';
+    ctx.fillRect(0, 0, W, H);
+
+    // Crisp starfield
+    stars.forEach(([sx, sy, sz], i) => {
+      const tw = 0.35 + 0.65 * Math.sin(t * 2 + i);
+      ctx.fillStyle = `rgba(226,232,240,${tw * 0.55})`;
+      ctx.fillRect(sx * W, sy * H, sz, sz);
+    });
+
+    const cx = radX * W, cy = radY * H;
+    const maxD = Math.hypot(W, H) * 0.65;
+
+    meteors.forEach(m => {
+      if(!reduced){
+        m.dist += m.speed;
+        if(m.dist > 1.1){ m.dist = 0.04; m.ang += 0.31; }
+      }
+      const headR = m.dist * maxD;
+      const tailR = Math.max(8, headR - m.len * (0.4 + m.dist));
+      const x1 = cx + Math.cos(m.ang) * tailR, y1 = cy + Math.sin(m.ang) * tailR;
+      const x2 = cx + Math.cos(m.ang) * headR, y2 = cy + Math.sin(m.ang) * headR;
+
+      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+      grad.addColorStop(0, 'rgba(59,130,246,0)');
+      grad.addColorStop(0.65, 'rgba(147,197,253,0.68)');
+      grad.addColorStop(1, '#FFFFFF');
+
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = grad; ctx.lineWidth = 2.4; ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(x2, y2, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

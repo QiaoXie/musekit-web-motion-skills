@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KV-Cache Obsidian Shutter · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #06070A;
+    --surface: #12151C;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #A8B3C5;
+    --accent: #38BDF8;
+    --border: rgba(148,163,184,0.28);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>CACHE // 1M</span></div>
+  <div class="hud-links mono"><span>HBM3E</span><span>1M CTX</span><span>24 BLADES</span></div>
+  <button class="hud-btn mono" id="actionBtn">FLUSH CACHE</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ MECHANICAL APERTURE MEMORY ]</div>
+  <h1 class="hero-title">KV CACHE</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 2.0, openFactor = 0.55, flushBoost = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => {
+    const d = Math.hypot(e.clientX - W * 0.5, e.clientY - H * 0.43) / (Math.min(W, H) * 0.45);
+    openFactor = Math.max(0.22, Math.min(0.88, d));
+  });
+  document.getElementById('actionBtn').addEventListener('click', () => { flushBoost = 1.0; });
+
+  function render(){
+    if(!reduced) t += 0.016;
+    flushBoost *= 0.94;
+    ctx.fillStyle = '#06070A';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.43;
+    const R = Math.min(W, H) * 0.34;
+    const iris = R * (openFactor * 0.55 + 0.14 * Math.sin(t * 1.4) + flushBoost * 0.25);
+
+    // Outer HBM3E memory ring sectors (36 blocks)
+    const sectors = 36;
+    for(let i = 0; i < sectors; i++){
+      const a0 = (i / sectors) * Math.PI * 2 + t * 0.12;
+      const a1 = a0 + (Math.PI * 2 / sectors) * 0.72;
+      const hit = 0.5 + 0.5 * Math.sin(i * 0.7 - t * 3.2);
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.12, a0, a1);
+      ctx.strokeStyle = hit > 0.75 ? '#38BDF8' : 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = hit > 0.75 ? 10 : 5;
+      ctx.stroke();
+    }
+
+    // 24 precision sculpted aperture shutter blades
+    const blades = 24;
+    ctx.save();
+    ctx.translate(cx, cy);
+    for(let i = 0; i < blades; i++){
+      const ang = (i / blades) * Math.PI * 2 + t * 0.18 + flushBoost * 1.4;
+      const x1 = Math.cos(ang) * R;
+      const y1 = Math.sin(ang) * R;
+      const tang = ang + 1.18;
+      const x2 = Math.cos(tang) * iris;
+      const y2 = Math.sin(tang) * iris;
+      const x3 = Math.cos(ang + 0.22) * R;
+      const y3 = Math.sin(ang + 0.22) * R;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(30,41,59,0.72)' : 'rgba(15,23,42,0.85)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226,232,240,0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+
+    // Luminous inner aperture rim
+    ctx.beginPath();
+    ctx.arc(0, 0, iris, 0, Math.PI * 2);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#38BDF8';
+    ctx.shadowBlur = 20;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Fast read/write scan arc inside iris
+    ctx.beginPath();
+    ctx.arc(0, 0, iris * 0.72, t * 2.5, t * 2.5 + 1.4);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

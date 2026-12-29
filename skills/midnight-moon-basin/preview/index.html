@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Midnight Moon Basin · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #070910;
+    --surface: #111626;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #A0ACC7;
+    --accent: #FDE68A;
+    --border-subtle: rgba(253,230,138,0.24);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>TSUKI</div>
+            <div class="nav-links"><span>BASIN</span><span>RIPPLE</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">DROP PEBBLE ◦</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ NOCTURNAL LUNAR WATER BASIN ]</div>
+            <h1 class="hero-title">MOONPOOL</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">ZEN WATER BASIN &nbsp; INTERFERENCE RIPPLES</div>
+          </div>
+        
+<script>
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, t = 0;
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          const drops = [
+            { x: 0.42, y: 0.46, r: 95, max: 360 },
+            { x: 0.58, y: 0.54, r: 165, max: 380 },
+            { x: 0.50, y: 0.50, r: 245, max: 420 },
+            { x: 0.47, y: 0.42, r: 40, max: 340 }
+          ];
+          window.addEventListener('pointerdown', e => {
+            drops.push({ x: e.clientX / W, y: e.clientY / H, r: 4, max: Math.min(W, H) * 0.46 });
+            if (drops.length > 14) drops.shift();
+          });
+          document.getElementById('modeBtn').addEventListener('click', () => {
+            drops.push({ x: 0.35 + Math.random() * 0.3, y: 0.35 + Math.random() * 0.3, r: 4, max: Math.min(W, H) * 0.46 });
+          });
+          function draw() {
+            ctx.fillStyle = '#070910';
+            ctx.fillRect(0, 0, W, H);
+            t += reduced ? 0 : 1;
+            const cx = W * 0.5, cy = H * 0.5, basinR = Math.min(W, H) * 0.43;
+            // Architectural circular stone basin rim
+            ctx.beginPath(); ctx.arc(cx, cy, basinR, 0, Math.PI * 2);
+            ctx.fillStyle = '#172038'; ctx.fill();
+            ctx.strokeStyle = 'rgba(253,230,138,0.24)'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, cy, basinR - 2, 0, Math.PI * 2); ctx.clip();
+            if (!reduced && t % 75 === 0) {
+              drops.push({ x: 0.36 + Math.random() * 0.28, y: 0.36 + Math.random() * 0.28, r: 4, max: basinR * 1.15 });
+              if (drops.length > 12) drops.shift();
+            }
+            for (const d of drops) {
+              if (!reduced) d.r += 1.45;
+              const life = Math.max(0, 1 - d.r / d.max);
+              if (life <= 0) continue;
+              const dx = d.x * W, dy = d.y * H;
+              for (let ring = 0; ring < 3; ring++) {
+                const rr = d.r - ring * 22;
+                if (rr <= 2) continue;
+                ctx.beginPath(); ctx.arc(dx, dy, rr, 0, Math.PI * 2);
+                ctx.strokeStyle = ring === 0 ? '#FDE68A' : '#93C5FD';
+                ctx.globalAlpha = life * (0.72 - ring * 0.2);
+                ctx.lineWidth = ring === 0 ? 2.0 : 1.0;
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+</script>
+
+
+</body>
+</html>

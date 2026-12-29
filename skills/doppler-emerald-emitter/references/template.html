@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Doppler Emerald Emitter · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #030B08;
+    --surface: #091E16;
+    --ink-primary: #ECFDF5;
+    --ink-secondary: #9AD2BD;
+    --accent: #10B981;
+    --border: rgba(16,185,129,0.3);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>DOPPLER // M0.8</span></div>
+  <div class="hud-links mono"><span>MACH 0.75</span><span>WAVEFRONT</span><span>EMERALD</span></div>
+  <button class="hud-btn mono" id="actionBtn">BOOST MACH</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ ACOUSTIC DOPPLER WAVEFRONT ]</div>
+  <h1 class="hero-title">DOPPLER</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 2.0, mach = 0.78;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  document.getElementById('actionBtn').addEventListener('click', () => { mach = mach > 0.85 ? 0.55 : 0.94; });
+
+  function render(){
+    if(!reduced) t += 0.025;
+    ctx.fillStyle = '#030B08';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.42;
+    const rings = 22;
+    const speed = 135;
+
+    for(let i = 0; i < rings; i++){
+      const age = ((t * 0.45 + i / rings) % 1);
+      const pastT = t - age * 2.2;
+      const sx = cx + Math.cos(pastT * 0.75) * W * 0.24 * mach;
+      const sy = cy + Math.sin(pastT * 1.1) * H * 0.14 * mach;
+      const r = age * Math.min(W, H) * 0.48;
+      const alpha = (1 - age) * 0.85;
+
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = i % 4 === 0 ? `rgba(167,243,208,${alpha})` : `rgba(16,185,129,${alpha * 0.75})`;
+      ctx.lineWidth = i % 4 === 0 ? 2.2 : 1.3;
+      ctx.stroke();
+    }
+
+    // Active moving acoustic emitter core
+    const ex = cx + Math.cos(t * 0.75) * W * 0.24 * mach;
+    const ey = cy + Math.sin(t * 1.1) * H * 0.14 * mach;
+    ctx.beginPath(); ctx.arc(ex, ey, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#A7F3D0';
+    ctx.shadowColor = '#10B981'; ctx.shadowBlur = 22; ctx.fill(); ctx.shadowBlur = 0;
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

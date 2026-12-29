@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crimson Phoenix Cutout · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #FAF2E8;
+      --surface: #FFFFFF;
+      --ink: #240E0E;
+      --ink-muted: #663B3B;
+      --accent: #B91C1C;
+      --border: rgba(185,28,28,0.2);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.86);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 18px rgba(255,250,240,0.72);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Crimson Phoenix Cutout"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>PHOENIX // FOLK</div>
+    <div class="nav-meta"><span>BILATERAL CUT</span><span>7 TAIL PLUMES</span><span>CRIMSON</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">SPREAD WINGS</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ SYMMETRIC CRIMSON PAPER PHOENIX ]</div>
+    <h1 class="headline">PHOENIX</h1>
+  </main>
+<script>
+/* ENGINE:BEGIN */
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 0.8, mx = 0.5, my = 0.5, spread = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { spread = 1.0; });
+
+  function drawPhoenix(cx, cy, S, color, cutout){
+    const flap = Math.sin(t * 1.9) * 0.10 + (my - 0.5) * 0.18 + spread * 0.22;
+    const breeze = (mx - 0.5) * 24 + Math.sin(t * 1.4) * 10;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // 7 flowing symmetrical tail plumes with eye-spot cutouts
+    for(let i = -3; i <= 3; i++){
+      const ang = i * (0.21 + spread * 0.04) + Math.sin(t * 1.6 + i) * 0.03;
+      const len = S * (1.08 - Math.abs(i) * 0.11);
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(0, S * 0.16);
+      ctx.quadraticCurveTo(breeze * 0.35 + i * 6, len * 0.58, breeze * 0.5, len);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(4, S * 0.055);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Ornate feather tip medallion with hollow cutout
+      const tx = breeze * 0.5, ty = len;
+      ctx.beginPath(); ctx.ellipse(tx, ty, S * 0.085, S * 0.12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(tx, ty, S * 0.038, S * 0.058, 0, 0, Math.PI * 2);
+      ctx.fillStyle = cutout; ctx.fill();
+      ctx.restore();
+    }
+
+    // Symmetrical layered wings (left & right mirrored)
+    [-1, 1].forEach(side => {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.rotate(-flap);
+      for(let f = 0; f < 6; f++){
+        const a = -0.58 + f * 0.21;
+        const flen = S * (1.18 - f * 0.11);
+        ctx.save();
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.moveTo(S * 0.08, -S * 0.04);
+        ctx.bezierCurveTo(flen * 0.45, -S * 0.26, flen * 0.85, -S * 0.14, flen, 0);
+        ctx.bezierCurveTo(flen * 0.78, S * 0.12, flen * 0.38, S * 0.10, S * 0.08, S * 0.04);
+        ctx.closePath();
+        ctx.fillStyle = color; ctx.fill();
+
+        // Delicate hollow crescent paper cutouts along feather shaft
+        ctx.beginPath();
+        ctx.ellipse(flen * 0.56, -S * 0.02, flen * 0.18, S * 0.028, 0, 0, Math.PI * 2);
+        ctx.fillStyle = cutout; ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    // Central carved teardrop phoenix torso & crowned head
+    ctx.beginPath();
+    ctx.moveTo(0, -S * 0.46);
+    ctx.bezierCurveTo(S * 0.18, -S * 0.24, S * 0.22, S * 0.08, 0, S * 0.28);
+    ctx.bezierCurveTo(-S * 0.22, S * 0.08, -S * 0.18, -S * 0.24, 0, -S * 0.46);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+
+    // Inner floral cutout inside torso
+    ctx.beginPath(); ctx.arc(0, -S * 0.04, S * 0.065, 0, Math.PI * 2);
+    ctx.fillStyle = cutout; ctx.fill();
+
+    // Crowned crest plumes
+    [-1, 0, 1].forEach(k => {
+      ctx.beginPath();
+      ctx.moveTo(0, -S * 0.44);
+      ctx.quadraticCurveTo(k * S * 0.14, -S * 0.64, k * S * 0.22, -S * 0.70);
+      ctx.strokeStyle = color; ctx.lineWidth = S * 0.032; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(k * S * 0.22, -S * 0.70, S * 0.035, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced) t += 0.02;
+    spread *= 0.94;
+    ctx.fillStyle = '#FAF2E8';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.37;
+    const S = Math.min(W, H) * 0.27;
+
+    // Subtle circular rice-paper halo behind phoenix
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, S * 1.45);
+    g.addColorStop(0, 'rgba(217,119,6,0.12)');
+    g.addColorStop(1, 'rgba(250,242,232,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Soft cast paper shadow
+    ctx.save();
+    ctx.filter = 'blur(4px)';
+    ctx.globalAlpha = 0.16;
+    drawPhoenix(cx + 8, cy + 12, S, '#4A1212', '#FAF2E8');
+    ctx.restore();
+
+    // Main crimson paper-cut phoenix
+    drawPhoenix(cx, cy, S, '#C81E1E', '#FAF2E8');
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

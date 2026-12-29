@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Emerald Onyx Marble · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #040D09;
+    --surface: #0B1F17;
+    --ink-primary: #ECFDF5;
+    --ink-secondary: #94C9B3;
+    --accent: #34D399;
+    --border-subtle: rgba(52,211,153,0.26);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>ONYX // VERDE</div>
+            <div class="nav-links"><span>MINERAL</span><span>VEINS</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">SHIFT VEINS ✦</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ EMERALD MINERAL FLUID SHADER ]</div>
+            <h1 class="hero-title" style="background:rgba(8,8,12,0.58);padding:6px 26px;border:1px solid rgba(52,211,153,0.26);">ONYX</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">NATIVE WEBGL 1.0 &nbsp; LIQUID MARBLE SHADER</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let mx = 0.5, my = 0.5, seedShift = 0.0;
+          window.addEventListener('pointermove', e => { mx = e.clientX / innerWidth; my = 1.0 - e.clientY / innerHeight; });
+          document.getElementById('modeBtn').addEventListener('click', () => { seedShift += 2.3; });
+          const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+          const fs = `
+            precision highp float;
+            uniform vec2 u_res;
+            uniform float u_time;
+            uniform vec2 u_mouse;
+            uniform float u_seed;
+            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p){
+              vec2 i = floor(p), f = fract(p);
+              f = f*f*(3.0-2.0*f);
+              return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+            }
+            float fbm(vec2 p){
+              float v = 0.0, a = 0.5;
+              for(int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.05; a *= 0.5; }
+              return v;
+            }
+            void main(){
+              vec2 uv = gl_FragCoord.xy / min(u_res.x, u_res.y);
+              float t = u_time * 0.14 + u_seed;
+              vec2 q = vec2(fbm(uv * 2.2 + vec2(t, -t * 0.5)), fbm(uv * 2.2 + vec2(5.2 - t * 0.4, 1.3 + t)));
+              float n = fbm(uv * 2.6 + q * 2.4 + (u_mouse - 0.5) * 0.35);
+              float marble = sin((uv.x * 2.4 + uv.y * 1.4 + n * 4.8) * 3.14159);
+              float vein = pow(1.0 - abs(marble), 14.0);
+              float softBand = smoothstep(-0.7, 0.8, marble);
+              vec3 cA = vec3(0.016, 0.078, 0.055);
+              vec3 cB = vec3(0.059, 0.298, 0.227);
+              vec3 cC = vec3(0.992, 0.902, 0.541);
+              vec3 col = mix(cA, cB, softBand * 0.65);
+              col = mix(col, cC, clamp(vein * 1.35, 0.0, 1.0));
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `;
+          if (gl) {
+            const prog = gl.createProgram();
+            const add = (tp, s) => { const sh = gl.createShader(tp); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(prog, sh); };
+            add(gl.VERTEX_SHADER, vs); add(gl.FRAGMENT_SHADER, fs);
+            gl.linkProgram(prog); gl.useProgram(prog);
+            const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+            const uRes = gl.getUniformLocation(prog, 'u_res');
+            const uTime = gl.getUniformLocation(prog, 'u_time');
+            const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+            const uSeed = gl.getUniformLocation(prog, 'u_seed');
+            const resize = () => {
+              const dpr = Math.min(2, devicePixelRatio || 1);
+              canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+              gl.viewport(0, 0, canvas.width, canvas.height);
+            };
+            resize(); window.addEventListener('resize', resize);
+            let t = 1.8;
+            const loop = () => {
+              t += reduced ? 0 : 0.016;
+              gl.uniform2f(uRes, canvas.width, canvas.height);
+              gl.uniform1f(uTime, t);
+              gl.uniform2f(uMouse, mx, my);
+              gl.uniform1f(uSeed, seedShift);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              if (!reduced) requestAnimationFrame(loop);
+            };
+            loop();
+          }
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

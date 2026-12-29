@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Rain Backstreet · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #070B14;
+      --surface: #101829;
+      --ink: #ECFEFF;
+      --ink-muted: #8CB3C9;
+      --accent: #22D3EE;
+      --border: rgba(34,211,238,0.3);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 2px;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,12,20,0.68);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 40px rgba(0,0,0,0.82);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Pixel Rain Backstreet"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>NEON // ALLEY</div>
+    <div class="nav-meta"><span>16-BIT RAIN</span><span>NEON SIGNAGE</span><span>PUDDLE GLOW</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">NEON SURGE</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ RAINY PIXEL BACKSTREET & PUDDLE GLOW ]</div>
+    <h1 class="headline">RAINY NEON</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, P = 6, cols = 214, rows = 134;
+  let t = 1.0, mx = 0.5, my = 0.45, surge = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const drops = Array.from({ length: 140 }, (_, i) => ({
+    x: ((i * 19.3) % 100) / 100,
+    y: ((i * 31.7) % 100) / 100,
+    sp: 0.022 + (i % 4) * 0.009,
+    len: 4 + (i % 3) * 3,
+    bright: i % 3 === 0
+  }));
+  const ripples = Array.from({ length: 14 }, (_, i) => ({
+    x: 0.14 + ((i * 23) % 72) / 100,
+    y: 0.65 + ((i * 11) % 20) / 100,
+    r: (i / 14)
+  }));
+
+  function resize(){
+    W = innerWidth || 1280; H = innerHeight || 800;
+    P = Math.max(5, Math.round(Math.min(W, H) / 130));
+    cols = Math.ceil(W / P) + 2;
+    rows = Math.ceil(H / P) + 2;
+    canvas.width = cols;
+    canvas.height = rows;
+    ctx.imageSmoothingEnabled = false;
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / (W || 1); my = e.clientY / (H || 1); });
+  document.getElementById('actionBtn').addEventListener('click', () => { surge = 1.0; });
+
+  function px(x, y, w, h, c){
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));
+  }
+
+  function drawNeonSign(x, y, w, h, col, glowCol, flicker, pulseRow){
+    if(flicker) return;
+    ctx.fillStyle = glowCol;
+    ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+    px(x, y, w, h, '#0B1120');
+    px(x, y, w, 1, col); px(x, y + h - 1, w, 1, col);
+    px(x, y, 1, h, col); px(x + w - 1, y, 1, h, col);
+    for(let r = 2; r < h - 2; r += 3){
+      const isLit = Math.abs(r - pulseRow) <= 2;
+      px(x + 2, y + r, w - 4, 1, isLit ? '#FFFFFF' : col);
+      px(x + 2 + (r % 2), y + r + 1, Math.max(2, w - 6), 1, isLit ? col : '#FFFFFF');
+    }
+  }
+
+  function render(){
+    if(!reduced) t += 0.055;
+    surge *= 0.93;
+
+    const roadY = Math.floor(rows * 0.62);
+    const par = Math.round((mx - 0.5) * 6);
+
+    // Moody midnight rainy sky
+    px(0, 0, cols, roadY, '#070B14');
+    const autoFlash = Math.sin(t * 0.7) > 0.985 ? 0.45 : 0;
+    const flash = Math.max(surge, autoFlash);
+    if(flash > 0.15){
+      ctx.fillStyle = 'rgba(34,211,238,' + (flash * 0.16).toFixed(2) + ')';
+      ctx.fillRect(0, 0, cols, roadY);
+    }
+
+    // Distant silhouette skyline in alley gap
+    const midX = Math.floor(cols * 0.5) + Math.round(par * 0.4);
+    for(let i = -4; i <= 4; i++){
+      const bw = 7, bh = 22 + Math.abs((i * 13) % 18);
+      px(midX + i * 8, roadY - bh, bw, bh, '#0E1729');
+      for(let wy = roadY - bh + 3; wy < roadY - 4; wy += 4){
+        if((i + wy) % 3 === 0) px(midX + i * 8 + 2, wy, 2, 1, '#38BDF8');
+      }
+    }
+
+    // Left & right foreground brick tenement walls framing the alley
+    const leftW = Math.floor(cols * 0.30) + par;
+    const rightX = Math.floor(cols * 0.70) + par;
+    px(0, 0, leftW, roadY + 2, '#101829');
+    px(leftW - 2, 0, 2, roadY + 2, '#1E293B');
+    px(rightX, 0, cols - rightX, roadY + 2, '#101829');
+    px(rightX, 0, 2, roadY + 2, '#1E293B');
+
+    // Warm lit apartment windows
+    for(let wy = 10; wy < roadY - 8; wy += 12){
+      px(leftW - 14, wy, 6, 7, wy % 24 === 10 ? '#F59E0B' : '#1E293B');
+      px(rightX + 8, wy + 3, 6, 7, wy % 24 === 10 ? '#38BDF8' : '#1E293B');
+    }
+
+    // Glowing hanging vertical pixel neon signs with animated scan pulse & flicker
+    const fl1 = Math.sin(t * 7.5) > 0.86 && surge < 0.1;
+    const fl2 = Math.sin(t * 9.2 + 2) > 0.88 && surge < 0.1;
+    const pRow1 = 2 + Math.floor((t * 10) % 18);
+    const pRow2 = 2 + Math.floor((t * 12 + 7) % 16);
+    drawNeonSign(leftW - 2, Math.floor(rows * 0.18), 8, 22, '#22D3EE', 'rgba(34,211,238,0.18)', fl1, pRow1);
+    drawNeonSign(rightX - 6, Math.floor(rows * 0.22), 8, 20, '#F43F5E', 'rgba(244,63,94,0.18)', fl2, pRow2);
+    drawNeonSign(leftW - 16, Math.floor(rows * 0.36), 12, 8, '#FACC15', 'rgba(250,204,21,0.14)', false, 4);
+    drawNeonSign(rightX + 6, Math.floor(rows * 0.16), 11, 7, '#A855F7', 'rgba(168,85,247,0.14)', false, 3);
+
+    // Wet rain-slicked alley asphalt + shimmering rippled neon puddle reflections
+    px(0, roadY, cols, rows - roadY, '#090F1D');
+    for(let r = roadY; r < rows; r++){
+      const depth = r - roadY;
+      const ripple = Math.round(Math.sin(t * 4.5 + depth * 0.85) * (2 + surge * 2.5));
+      if(!fl1 && depth < 26 && depth % 2 === 0){
+        px(leftW - 3 + ripple, r, 10, 1, 'rgba(34,211,238,' + Math.max(0.12, 0.65 - depth * 0.02).toFixed(2) + ')');
+      }
+      if(!fl2 && depth < 26 && depth % 2 === 0){
+        px(rightX - 7 - ripple, r, 10, 1, 'rgba(244,63,94,' + Math.max(0.12, 0.65 - depth * 0.02).toFixed(2) + ')');
+      }
+      if(depth > 5 && depth < 22 && depth % 3 === 0){
+        px(midX - 6 + ripple, r, 12, 1, 'rgba(250,204,21,0.32)');
+      }
+    }
+
+    // Expanding pixel rain puddle ripples
+    for(const rp of ripples){
+      if(!reduced){ rp.r += 0.032; if(rp.r > 1) rp.r = 0; }
+      const rx = Math.floor(rp.x * cols), ry = Math.floor(rp.y * rows);
+      const rad = Math.floor(rp.r * 7);
+      ctx.fillStyle = 'rgba(186,230,253,' + ((1 - rp.r) * 0.72).toFixed(2) + ')';
+      ctx.fillRect(rx - rad, ry, rad * 2 + 1, 1);
+    }
+
+    // Crisp visible falling pixel rain streaks (native pixel-grid width so legible even in thumbnails)
+    const wind = -0.004 + (mx - 0.5) * 0.012;
+    for(const d of drops){
+      if(!reduced){
+        d.y += d.sp * (1 + surge * 0.6);
+        d.x += wind;
+        if(d.y > 0.88){ d.y = 0; d.x = Math.random(); }
+        if(d.x < 0) d.x += 1; if(d.x > 1) d.x -= 1;
+      }
+      ctx.fillStyle = d.bright ? 'rgba(224,242,254,0.82)' : 'rgba(125,211,252,0.48)';
+      ctx.fillRect(Math.floor(d.x * cols), Math.floor(d.y * rows), 1, d.len);
+    }
+
+    // Bottom dark gradient for headline legibility
+    const fade = ctx.createLinearGradient(0, rows * 0.74, 0, rows);
+    fade.addColorStop(0, 'rgba(7,11,20,0)');
+    fade.addColorStop(0.55, 'rgba(7,11,20,0.88)');
+    fade.addColorStop(1, 'rgba(7,11,20,0.98)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, rows * 0.74, cols, rows * 0.26);
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

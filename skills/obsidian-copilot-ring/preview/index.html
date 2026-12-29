@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Obsidian Copilot Ring · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #05080F;
+    --surface: #0E1526;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #9FB6D4;
+    --accent: #22D3EE;
+    --border: rgba(34,211,238,0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .hero-sub { padding: 8px 18px; border-radius: 999px; background: rgba(6,7,13,0.62); backdrop-filter: blur(8px); }
+        
+</style>
+</head>
+<body>
+
+          <canvas id="c"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>COPILOT // ⌘K</span></div>
+            <nav class="hud-links"><span>COMMAND</span><span>INTENT</span><span>READY</span></nav>
+            <button class="hud-btn" id="modeBtn">WAKE AGENT ✦</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ NEURAL COMMAND PALETTE HALO ]</p>
+            <h1 class="hero-title">⌘K AGENT</h1>
+          </main>
+        
+<script>
+
+          const canvas = document.getElementById('c');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = 0, H = 0, dpr = 1, mx = 0.5, my = 0.5, wake = 0;
+          const sparks = [];
+          const cols = ['#22D3EE', '#3B82F6', '#34D399'];
+          for(let i = 0; i < 160; i++){
+            sparks.push({ ang: Math.random() * Math.PI * 2, rad: 0.9 + Math.random() * 0.75, speed: 0.004 + Math.random() * 0.008, col: cols[i % 3], sz: 1.5 + Math.random() * 2.2 });
+          }
+          function resize(){
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          window.addEventListener('resize', resize); resize();
+          window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+          document.getElementById('modeBtn').addEventListener('click', () => { wake = 1.0; });
+          function draw(now){
+            const t = reduced ? 1.8 : now * 0.0014;
+            wake *= 0.95;
+            ctx.fillStyle = '#05080F';
+            ctx.fillRect(0, 0, W, H);
+            const cx = W * 0.5 + (mx - 0.5) * 36;
+            const cy = H * 0.5 + (my - 0.5) * 36;
+            const R = Math.min(W, H) * (0.28 + wake * 0.04);
+            // Multi-layered aurora halo rings
+            for(let layer = 0; layer < 3; layer++){
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(t * (0.5 + layer * 0.3) * (layer % 2 === 0 ? 1 : -1));
+              const grad = ctx.createLinearGradient(-R, -R, R, R);
+              grad.addColorStop(0, '#22D3EE');
+              grad.addColorStop(0.5, '#3B82F6');
+              grad.addColorStop(1, '#34D399');
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = layer === 0 ? 12 : (layer === 1 ? 4 : 1.5);
+              ctx.globalAlpha = layer === 0 ? 0.25 : (layer === 1 ? 0.78 : 0.95);
+              ctx.beginPath();
+              for(let i = 0; i <= 120; i++){
+                const a = (i / 120) * Math.PI * 2;
+                const wobble = Math.sin(a * 4 + t * 2 + layer) * (8 + wake * 14) + Math.cos(a * 7 - t * 2.5) * 4;
+                const x = Math.cos(a) * (R + wobble + layer * 10);
+                const y = Math.sin(a) * (R + wobble + layer * 10);
+                if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.closePath();
+              ctx.stroke();
+              ctx.restore();
+            }
+            ctx.globalAlpha = 1;
+            // Orbiting intent particles drawn toward halo
+            sparks.forEach(s => {
+              if(!reduced) s.ang += s.speed * (1 + wake * 2.8);
+              const r = R * (s.rad + 0.08 * Math.sin(t * 2 + s.ang * 3));
+              const sx = cx + Math.cos(s.ang) * r;
+              const sy = cy + Math.sin(s.ang) * r;
+              ctx.fillStyle = s.col;
+              ctx.globalAlpha = 0.75;
+              ctx.beginPath(); ctx.arc(sx, sy, s.sz, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            if(!reduced) requestAnimationFrame(draw);
+          }
+          draw(0);
+        
+</script>
+
+
+</body>
+</html>

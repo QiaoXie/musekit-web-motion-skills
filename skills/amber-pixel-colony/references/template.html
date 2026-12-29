@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Amber Pixel Colony · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #0D0804;
+    --surface: #1E1309;
+    --ink-primary: #FFFBEB;
+    --ink-secondary: #CBB48F;
+    --accent: #F59E0B;
+    --border-subtle: rgba(245,158,11,0.26);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>COLONY // 70</div>
+            <div class="nav-links"><span>CONWAY</span><span>EVOLVE</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">RESEED LIFE ✦</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ AMBER CELLULAR MATRIX ]</div>
+            <h1 class="hero-title" style="background:rgba(8,8,14,0.62);padding:6px 26px;border:1px solid rgba(245,158,11,0.26);">AUTOMATA</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">CONWAY'S GAME OF LIFE &nbsp; LIVE AUTOMATA</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight;
+          const cell = 16;
+          let cols = 0, rows = 0, grid = [], age = [];
+          function seedGrid() {
+            grid = new Uint8Array(cols * rows);
+            age = new Float32Array(cols * rows);
+            for (let i = 0; i < cols * rows; i++) {
+              const alive = Math.sin(i * 12.9898 + 78.233) * 43758.5453 % 1 > 0.62 ? 1 : 0;
+              grid[i] = alive;
+              age[i] = alive ? 1.0 : 0.0;
+            }
+          }
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            cols = Math.ceil(W / cell); rows = Math.ceil(H / cell);
+            seedGrid();
+          };
+          resize(); window.addEventListener('resize', resize);
+          document.getElementById('modeBtn').addEventListener('click', seedGrid);
+          window.addEventListener('pointermove', e => {
+            const cx = Math.floor(e.clientX / cell), cy = Math.floor(e.clientY / cell);
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                const x = (cx + dx + cols) % cols, y = (cy + dy + rows) % rows;
+                if (Math.random() > 0.45) { grid[y * cols + x] = 1; age[y * cols + x] = 1; }
+              }
+            }
+          });
+          function step() {
+            const next = new Uint8Array(cols * rows);
+            for (let y = 0; y < rows; y++) {
+              for (let x = 0; x < cols; x++) {
+                let n = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                  for (let dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy) continue;
+                    n += grid[((y + dy + rows) % rows) * cols + ((x + dx + cols) % cols)];
+                  }
+                }
+                const idx = y * cols + x;
+                const alive = grid[idx] ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0);
+                next[idx] = alive;
+                age[idx] = alive ? 1.0 : age[idx] * 0.86;
+              }
+            }
+            grid = next;
+          }
+          for (let k = 0; k < 8; k++) step();
+          let frame = 0;
+          function draw() {
+            ctx.fillStyle = '#0D0804';
+            ctx.fillRect(0, 0, W, H);
+            for (let y = 0; y < rows; y++) {
+              for (let x = 0; x < cols; x++) {
+                const a = age[y * cols + x];
+                if (a < 0.08) continue;
+                ctx.fillStyle = a > 0.9 ? '#FDE047' : (a > 0.45 ? '#F59E0B' : '#78350F');
+                ctx.globalAlpha = a * 0.9;
+                ctx.fillRect(x * cell + 2, y * cell + 2, cell - 4, cell - 4);
+              }
+            }
+            ctx.globalAlpha = 1;
+            if (!reduced) {
+              frame++;
+              if (frame % 4 === 0) step();
+              requestAnimationFrame(draw);
+            }
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

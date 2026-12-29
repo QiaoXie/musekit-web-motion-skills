@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Acid Monograph Bands · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #EAE7E1;
+    --surface: #F7F5F0;
+    --ink-primary: #141413;
+    --ink-secondary: #54534E;
+    --accent: #C8281E;
+    --border-subtle: rgba(20,20,19,0.18);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(255,255,255,0.84);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 4px 24px rgba(255,255,255,0.5);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>MONOGRAPH // 26</div>
+            <div class="nav-links"><span>SPECIMEN</span><span>BANDS</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">REVERSE FLOW ⇄</button>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">7 ELASTIC TYPE BANDS &nbsp; SWISS KINETICS</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, t = 2.0, my = 0.5, dir = 1;
+          window.addEventListener('pointermove', e => { my = e.clientY / H; });
+          document.getElementById('modeBtn').addEventListener('click', () => { dir *= -1; });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          const phrases = [
+            'SPECIMEN  —  01  —  DIGITAL ART  —  ',
+            'KINETIC TYPOGRAPHY  ·  SWISS GRID  ·  2026  ·  ',
+            'MONOGRAPH // 26  //  CONTEMPORARY MOTION  //  ',
+            'FORM FOLLOWS MOTION  —  MUSEKIT STUDIO  —  ',
+            'HIGH-CONTRAST EDITORIAL  ·  60FPS  ·  LIVE  ·  ',
+            'INTERACTIVE TYPE SPECIMEN  //  ARCHIVE  //  ',
+            'PURE PROCEDURAL GRAPHICS  —  ZERO ASSETS  —  '
+          ];
+          function draw() {
+            ctx.fillStyle = '#EAE7E1';
+            ctx.fillRect(0, 0, W, H);
+            t += reduced ? 0 : 0.95 * dir;
+            const topPad = 78, botPad = 64;
+            const availH = H - topPad - botPad;
+            const N = phrases.length;
+            const weights = phrases.map((_, i) => {
+              const center = (i + 0.5) / N;
+              const d = Math.abs(center - my);
+              return 1.0 + Math.max(0, 1 - d * 3.8) * 1.45;
+            });
+            const sumW = weights.reduce((a, b) => a + b, 0);
+            let curY = topPad;
+            for (let i = 0; i < N; i++) {
+              const bh = (weights[i] / sumW) * availH;
+              const active = weights[i] > 1.75;
+              if (active) {
+                ctx.fillStyle = '#C8281E';
+                ctx.fillRect(0, curY, W, bh);
+              }
+              ctx.strokeStyle = 'rgba(20,20,19,0.18)';
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(W, curY); ctx.stroke();
+              const fontSize = Math.max(24, Math.min(118, bh * 0.68));
+              ctx.font = '800 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+              ctx.textBaseline = 'middle';
+              const text = phrases[i].repeat(4);
+              const speed = (i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.45) * (active ? 1.8 : 1.0);
+              const offset = ((t * speed) % (W * 0.9)) - W * 0.9;
+              if (active) {
+                ctx.fillStyle = '#EAE7E1';
+                ctx.fillText(text, offset, curY + bh * 0.53);
+              } else if (i % 2 === 1) {
+                ctx.strokeStyle = '#141413';
+                ctx.lineWidth = 1.6;
+                ctx.strokeText(text, offset, curY + bh * 0.53);
+              } else {
+                ctx.fillStyle = '#141413';
+                ctx.fillText(text, offset, curY + bh * 0.53);
+              }
+              curY += bh;
+            }
+            ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(W, curY); ctx.stroke();
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+</body>
+</html>

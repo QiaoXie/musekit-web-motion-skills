@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sonic Ribbon Visualizer · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #07060F;
+    --surface: #121024;
+    --ink: #F5F3FF;
+    --ink-2: #ACA6CF;
+    --accent: #EC4899;
+    --border: rgba(236, 72, 153, 0.24);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas#stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 28px 36px;
+  }
+  .hud-top, .hud-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hud-brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-nav { display: flex; gap: 24px; color: var(--ink-2); pointer-events: auto; }
+  .hud-nav a { color: inherit; text-decoration: none; transition: color 0.2s; }
+  .hud-nav a:hover { color: var(--ink); }
+  .hud-pill {
+    pointer-events: auto;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    backdrop-filter: blur(8px); color: var(--ink); font-size: 11px; letter-spacing: 0.1em;
+    cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+  }
+  .hud-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .hud-coords { color: var(--ink-2); display: flex; gap: 20px; align-items: center; }
+  .hud-hint { color: var(--ink-2); max-width: 440px; text-align: right; letter-spacing: 0.04em; text-transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .hud-dot { box-shadow: none; }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  
+  .gen-overlay {
+    position: fixed; left: 48px; bottom: 86px; z-index: 8; pointer-events: none; max-width: 520px;
+  }
+  .gen-h1 {
+    font-size: clamp(46px, 6.2vw, 88px); font-weight: 700;
+    letter-spacing: -0.045em; line-height: 0.94; color: var(--ink);
+  }
+  .gen-sub {
+    margin-top: 12px; font-size: 14px; color: var(--ink-2); line-height: 1.6;
+  }
+  
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="gen-overlay">
+  <h1 class="gen-h1">WAVE FORM</h1>
+</div>
+<div class="hud">
+  <div class="hud-top">
+    <div class="hud-brand"><span class="hud-dot"></span><span>HARMONIC // 08</span></div>
+    <nav class="hud-nav"><a href="#gen">GENERATIVE</a><a href="#code">ALGORITHM</a><a href="#edition">EDITION</a></nav>
+    <button class="hud-pill" type="button" onclick="location.reload()">RESEED ↻</button>
+  </div>
+  <div class="hud-bottom">
+    <div class="hud-coords"><span>INTERACTIVE SONIC WAVE RIBBON</span><span>MODE: SONIC</span></div>
+  </div>
+</div>
+<script>
+/* ENGINE:BEGIN */
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w, h, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.5, t = 1.2;
+
+  function resize(){
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('pointermove', (e) => { mx = e.clientX / w; my = e.clientY / h; });
+
+  
+    function draw(){
+      if (!reduced) t += 0.025;
+      ctx.fillStyle = '#07060F';
+      ctx.fillRect(0, 0, w, h);
+      const bands = 14;
+      const palette = ['#EC4899', '#8B5CF6', '#38BDF8'];
+      for (let b = 0; b < bands; b++) {
+        ctx.beginPath();
+        const amp = (48 + b * 11) * (0.7 + my * 0.7);
+        const freq = 0.0032 + b * 0.00035 + mx * 0.0012;
+        for (let x = 0; x <= w; x += 12) {
+          const env = Math.sin((x / w) * Math.PI);
+          const y = h * 0.46 +
+            Math.sin(x * freq + t * (1.1 + b * 0.08) + b * 0.55) * amp * env +
+            Math.cos(x * freq * 1.9 - t * 0.9 + b) * (amp * 0.35) * env;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = palette[b % 3];
+        ctx.globalAlpha = 0.22 + (b / bands) * 0.62;
+        ctx.lineWidth = 1.4 + (b % 3) * 0.7;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (!reduced) requestAnimationFrame(draw);
+    }
+    draw();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

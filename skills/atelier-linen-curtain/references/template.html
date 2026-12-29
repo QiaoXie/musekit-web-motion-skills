@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atelier Linen Curtain · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #F8F5EE;
+    --surface: #FFFFFF;
+    --ink-primary: #1C1917;
+    --ink-secondary: #57534E;
+    --accent: #9A3412;
+    --border: rgba(28,25,23,0.12);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 4px 20px rgba(255,255,255,0.65);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>ATELIER // SILK</span></div>
+  <div class="hud-links mono"><span>32 FOLDS</span><span>NATURAL BREEZE</span><span>LINEN</span></div>
+  <button class="hud-btn mono" id="actionBtn">GUST WIND</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ BREEZE LINEN DRAPERY WAVE ]</div>
+  <h1 class="hero-title">DRAPERY</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 2.0, mx = 0.5, gust = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; });
+  document.getElementById('actionBtn').addEventListener('click', () => { gust = 1.0; });
+
+  function render(){
+    if(!reduced) t += 0.02;
+    gust *= 0.95;
+    ctx.fillStyle = '#F8F5EE';
+    ctx.fillRect(0, 0, W, H);
+
+    const strands = 32;
+    const topY = 64, botY = H * 0.74;
+    for(let i = 0; i < strands; i++){
+      const u = (i + 0.5) / strands;
+      const baseX = W * (0.06 + u * 0.88);
+      const dist = Math.abs(u - mx);
+      const wind = Math.exp(-dist * dist * 18) * 34 + gust * 42;
+
+      ctx.beginPath();
+      const segs = 28;
+      for(let s = 0; s <= segs; s++){
+        const v = s / segs;
+        const y = topY + v * (botY - topY);
+        const sway = (Math.sin(v * 3.8 - t * 1.5 + i * 0.35) * (16 + wind) + Math.cos(v * 2.1 + t + i * 0.2) * 10) * v;
+        const x = baseX + sway;
+        s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = i % 6 === 0 ? 'rgba(154,52,18,0.34)' : 'rgba(120,113,108,0.28)';
+      ctx.lineWidth = i % 6 === 0 ? 2.6 : 1.4;
+      ctx.stroke();
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

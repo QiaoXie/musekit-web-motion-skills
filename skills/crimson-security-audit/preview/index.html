@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crimson Security Audit · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #0E0607;
+    --surface: #1F0D10;
+    --ink-primary: #FFF5F5;
+    --ink-secondary: #DFB4B8;
+    --accent: #FB7185;
+    --border: rgba(251,113,133,0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .hero-title { padding: 10px 28px; background: rgba(7,9,15,0.72); border: 1px solid var(--border); backdrop-filter: blur(8px); }
+          .hero-sub { padding: 8px 18px; border-radius: 999px; background: rgba(7,9,15,0.78); }
+        
+</style>
+</head>
+<body>
+
+          <canvas id="c"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>SENTINEL // AI</span></div>
+            <nav class="hud-links"><span>MCP v2</span><span>5 LANES</span><span>0ms JITTER</span></nav>
+            <button class="hud-btn" id="modeBtn">TRIGGER CALL ⚡</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ AUTONOMOUS SECURITY PIPELINE ]</p>
+            <h1 class="hero-title">SENTINEL</h1>
+          </main>
+        
+<script>
+
+          const canvas = document.getElementById('c');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = 0, H = 0, dpr = 1, burst = 0;
+          const lanes = [
+            { tag: 'PLAN.DECOMPOSE', col: '#FB7185' },
+            { tag: 'SEARCH.VECTOR', col: '#F59E0B' },
+            { tag: 'SANDBOX.EXEC', col: '#38BDF8' },
+            { tag: 'BROWSER.DOM', col: '#FB7185' },
+            { tag: 'VERIFY.ASSERT', col: '#38BDF8' }
+          ];
+          const jobs = [];
+          for(let i = 0; i < 18; i++) jobs.push({ lane: i % 5, x: Math.random(), w: 0.08 + Math.random() * 0.1, speed: 0.0018 + Math.random() * 0.0022 });
+          function resize(){
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          window.addEventListener('resize', resize); resize();
+          document.getElementById('modeBtn').addEventListener('click', () => { burst = 1.0; });
+          function draw(now){
+            burst *= 0.95;
+            ctx.fillStyle = '#0E0607';
+            ctx.fillRect(0, 0, W, H);
+            const top = H * 0.18, span = H * 0.64;
+            lanes.forEach((lane, i) => {
+              const y = top + (i / (lanes.length - 1)) * span;
+              // Rail line
+              ctx.strokeStyle = 'rgba(251,113,133,0.28)';
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+              // Lane badge on left
+              ctx.fillStyle = '#1F0D10';
+              ctx.strokeStyle = lane.col;
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.roundRect(24, y - 13, 128, 26, 13); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = lane.col;
+              ctx.font = '600 10px ui-monospace, monospace';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(lane.tag, 38, y + 0.5);
+            });
+            // Moving tool-call execution capsules
+            jobs.forEach(j => {
+              if(!reduced) j.x = (j.x + j.speed * (1 + burst * 3.5)) % 1.25;
+              const lane = lanes[j.lane];
+              const y = top + (j.lane / (lanes.length - 1)) * span;
+              const px = (j.x - 0.12) * W;
+              const pw = j.w * W;
+              const grad = ctx.createLinearGradient(px, y, px + pw, y);
+              grad.addColorStop(0, 'rgba(0,0,0,0)');
+              grad.addColorStop(0.5, lane.col);
+              grad.addColorStop(1, '#FFFFFF');
+              ctx.fillStyle = grad;
+              ctx.globalAlpha = 0.85;
+              ctx.beginPath(); ctx.roundRect(px, y - 4, pw, 8, 4); ctx.fill();
+              ctx.globalAlpha = 1;
+              // Leading photon head
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath(); ctx.arc(px + pw, y, 4.5, 0, Math.PI * 2); ctx.fill();
+            });
+            if(!reduced) requestAnimationFrame(draw);
+          }
+          draw(0);
+        
+</script>
+
+
+</body>
+</html>

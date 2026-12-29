@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ceramic Terrazzo Atelier · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #F6F2EB;
+      --surface: #FFFFFF;
+      --ink: #1C1917;
+      --ink-muted: #57534E;
+      --accent: #B45309;
+      --border: rgba(28,25,23,0.13);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.88);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: none;
+    }
+    .tagline {
+      max-width: 560px; font-size: 13.5px; line-height: 1.55;
+      color: var(--ink-muted); padding: 8px 18px; border-radius: 999px;
+      background: rgba(255,255,255,0.82); border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .foot {
+      position: fixed; left: 36px; right: 36px; bottom: 18px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+      color: var(--ink-muted); pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Ceramic Terrazzo Atelier"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>ATELIER // VENICE</div>
+    <div class="nav-meta"><span>VENETIAN PLASTER</span><span>68 CHIPS</span><span>BRASS SPECKS</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">SHUFFLE CHIPS</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ ARTISAN VENETIAN TERRAZZO MOSAIC ]</div>
+    <h1 class="headline">TERRAZZO</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 0, mx = 0.5, my = 0.5, seedOffset = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const chipColors = ['#C2410C', '#3F6E56', '#1D4ED8', '#1C1917', '#D97706', '#9A3412', '#64748B', '#B45309'];
+  let chips = [];
+
+  function buildChips(){
+    chips = Array.from({length: 68}, (_, i) => {
+      const k = i + seedOffset * 13;
+      const rx = Math.abs(Math.sin(k * 12.9898 + 1.1) * 43758.5453) % 1;
+      const ry = Math.abs(Math.sin(k * 78.233 + 3.4) * 43758.5453) % 1;
+      // Keep lower-center headline zone lightly airy so typography breathes cleanly
+      let nx = 0.04 + rx * 0.92;
+      let ny = 0.08 + ry * 0.82;
+      if(ny > 0.65 && nx > 0.25 && nx < 0.75) ny -= 0.42;
+
+      const sides = 4 + (k % 4);
+      const radius = 14 + ((k * 17) % 34);
+      const pts = [];
+      for(let s = 0; s < sides; s++){
+        const a = (s / sides) * Math.PI * 2 + (Math.sin(k + s * 2.3) * 0.28);
+        const rr = radius * (0.62 + 0.42 * (Math.abs(Math.sin(k * 3.1 + s * 5.7))));
+        pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+      }
+      return {
+        nx, ny, pts,
+        rot: (k * 0.73) % (Math.PI * 2),
+        depth: 0.4 + (i % 5) * 0.22,
+        color: chipColors[k % chipColors.length],
+        phase: i * 0.4
+      };
+    });
+  }
+  buildChips();
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { seedOffset++; buildChips(); });
+
+  function render(){
+    if(!reduced) t += 0.012;
+    ctx.fillStyle = '#F6F2EB';
+    ctx.fillRect(0, 0, W, H);
+
+    // Fine mineral plaster speckles
+    ctx.fillStyle = 'rgba(120,104,88,0.16)';
+    for(let i = 0; i < 160; i++){
+      const sx = ((i * 197 + 31) % 1000) / 1000 * W;
+      const sy = ((i * 353 + 79) % 1000) / 1000 * H;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+
+    const px = (mx - 0.5) * 26;
+    const py = (my - 0.5) * 18;
+
+    for(const c of chips){
+      const x = c.nx * W + px * c.depth + Math.sin(t + c.phase) * 3.5;
+      const y = c.ny * H + py * c.depth + Math.cos(t * 0.8 + c.phase) * 3.0;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(c.rot + Math.sin(t * 0.4 + c.phase) * 0.04);
+
+      // Subtle embedded terrazzo shadow edge
+      ctx.beginPath();
+      c.pts.forEach(([vx, vy], idx) => idx === 0 ? ctx.moveTo(vx + 2, vy + 3) : ctx.lineTo(vx + 2, vy + 3));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(28,25,23,0.08)';
+      ctx.fill();
+
+      // Polished aggregate stone chip
+      ctx.beginPath();
+      c.pts.forEach(([vx, vy], idx) => idx === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy));
+      ctx.closePath();
+      ctx.fillStyle = c.color;
+      ctx.fill();
+
+      // Subtle matte-satin bevel edge
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

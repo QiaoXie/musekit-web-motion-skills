@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mycelium Forest Web · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #050906;
+    --surface: #0E1A11;
+    --ink-primary: #F7FEE7;
+    --ink-secondary: #B3CAA4;
+    --accent: #A3E635;
+    --border: rgba(163,230,53,0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>MYCELIUM // 02</span></div>
+  <div class="hud-links mono"><span>SYMBIOSIS</span><span>HYPHAE</span><span>NUTRIENT</span></div>
+  <button class="hud-btn mono" id="actionBtn">SEED SPORE</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ ORGANIC FUNGAL HYPHAE NETWORK ]</div>
+  <h1 class="hero-title">MYCELIUM</h1>
+</main>
+<script>
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 2.0, seedShift = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  document.getElementById('actionBtn').addEventListener('click', () => { seedShift += 1.7; });
+
+  function drawBranch(x, y, ang, len, depth){
+    if(depth <= 0 || len < 12) return;
+    const wobble = Math.sin(t * 0.8 + depth * 1.4 + seedShift + x * 0.01) * 0.12;
+    const nx = x + Math.cos(ang + wobble) * len;
+    const ny = y + Math.sin(ang + wobble) * len;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo((x + nx)/2 + Math.sin(depth + t)*8, (y + ny)/2, nx, ny);
+    ctx.strokeStyle = depth > 3 ? 'rgba(217,249,157,0.58)' : 'rgba(101,163,13,0.34)';
+    ctx.lineWidth = depth * 0.55;
+    ctx.stroke();
+
+    // Nutrient pulse traveling along hyphae
+    if(depth === 3 || depth === 2){
+      const u = (t * 0.45 + depth * 0.3 + x * 0.002) % 1;
+      ctx.beginPath();
+      ctx.arc(x + (nx - x) * u, y + (ny - y) * u, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#FACC15'; ctx.fill();
+    }
+
+    drawBranch(nx, ny, ang - 0.38 - wobble, len * 0.74, depth - 1);
+    drawBranch(nx, ny, ang + 0.36 + wobble, len * 0.72, depth - 1);
+  }
+
+  function render(){
+    if(!reduced) t += 0.018;
+    ctx.fillStyle = '#050906';
+    ctx.fillRect(0, 0, W, H);
+
+    const spores = [
+      [W * 0.32, H * 0.40],
+      [W * 0.68, H * 0.42],
+      [W * 0.50, H * 0.34]
+    ];
+    spores.forEach(([sx, sy], idx) => {
+      const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 90);
+      g.addColorStop(0, 'rgba(163,230,53,0.38)');
+      g.addColorStop(1, 'rgba(5,9,6,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy, 90, 0, Math.PI * 2); ctx.fill();
+
+      for(let k = 0; k < 5; k++){
+        const a = (k / 5) * Math.PI * 2 + idx * 0.7 + seedShift * 0.3;
+        drawBranch(sx, sy, a, Math.min(W, H) * 0.11, 5);
+      }
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#D9F99D'; ctx.fill();
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vertical Kanji Matrix · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #F5F0E6;
+    --surface: #FFFFFF;
+    --ink: #171513;
+    --ink-2: #595249;
+    --accent: #C8281E;
+    --border: rgba(23,21,19,0.14);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 20;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 28px 36px;
+  }
+  .hud-top, .hud-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hud-brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .hud-nav { display: flex; gap: 24px; color: var(--ink-2); pointer-events: auto; }
+  .hud-nav a { color: inherit; text-decoration: none; }
+  .hud-nav a:hover { color: var(--ink); }
+  .hud-pill {
+    pointer-events: auto; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(8px);
+    color: var(--ink); font-size: 11px; letter-spacing: 0.1em; cursor: pointer;
+  }
+  .hud-coords { color: var(--ink-2); display: flex; gap: 18px; }
+  .hud-hint { color: var(--ink-2); text-align: right; letter-spacing: 0.04em; text-transform: none; }
+  .center-title {
+    position: fixed; inset: 0; pointer-events: none; z-index: 12;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 0 36px;
+  }
+  .center-kicker { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 12px; }
+  .center-h1 { font-size: clamp(48px, 7.6vw, 118px); font-weight: 700; letter-spacing: -0.045em; line-height: 0.94; color: var(--ink); }
+  .center-sub { margin-top: 14px; font-size: 14.5px; color: var(--ink-2); max-width: 500px; line-height: 1.6; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  
+    .v-grid {
+      position: fixed; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr);
+      z-index: 6; border-left: 1px solid var(--border);
+    }
+    .v-col {
+      border-right: 1px solid var(--border); overflow: hidden; display: flex;
+      align-items: center; justify-content: flex-start;
+      writing-mode: vertical-rl; text-orientation: upright;
+      font-size: clamp(46px, 6.2vw, 88px); font-weight: 800; letter-spacing: 0.14em;
+      color: var(--ink);
+    }
+    .v-col.accent { color: var(--accent); }
+    .v-track {
+      display: inline-block; white-space: nowrap; flex-shrink: 0;
+      will-change: transform; animation: vScroll 10s linear infinite;
+    }
+    .v-col:nth-child(2) .v-track { animation-direction: reverse; animation-duration: 12s; }
+    .v-col:nth-child(3) .v-track { animation-duration: 8.5s; }
+    .v-col:nth-child(4) .v-track { animation-direction: reverse; animation-duration: 11s; }
+    .v-col:nth-child(5) .v-track { animation-duration: 9.5s; }
+    .v-col:nth-child(6) .v-track { animation-direction: reverse; animation-duration: 13s; }
+    /* ENGINE:BEGIN */
+  @keyframes vScroll { 0% { transform: translate3d(0, 0, 0); }
+  /* ENGINE:END */ 100% { transform: translate3d(0, -50%, 0); } }
+    
+</style>
+</head>
+<body>
+<div class="v-grid">
+  <div class="v-col"><span class="v-track">KINETIC TYPE · DIGITAL ART · KINETIC · KINETIC TYPE · DIGITAL ART · KINETIC · </span></div>
+  <div class="v-col accent"><span class="v-track">EXPERIMENTAL · 2026 · TYPOGRAPHY · EXPERIMENTAL · 2026 · TYPOGRAPHY · </span></div>
+  <div class="v-col"><span class="v-track">NON-STANDARD GRID · AVANT-GARDE · NON-STANDARD GRID · AVANT-GARDE · </span></div>
+  <div class="v-col"><span class="v-track">MOTION POETRY · SPATIAL TENSION · MOTION POETRY · SPATIAL TENSION · </span></div>
+  <div class="v-col accent"><span class="v-track">VISUAL ARTIFACT · PURE MOTION · VISUAL ARTIFACT · PURE MOTION · </span></div>
+  <div class="v-col"><span class="v-track">CURATED ARCHIVE · INFINITE SCROLL · CURATED ARCHIVE · INFINITE SCROLL · </span></div>
+</div>
+<div class="hud">
+  <div class="hud-top">
+    <div class="hud-brand"><span class="hud-dot"></span><span>VERTICAL // STUDIO</span></div>
+    <nav class="hud-nav"><a href="#issue">ISSUE 08</a><a href="#works">ARCHIVE</a><a href="#about">ABOUT</a></nav>
+    <button class="hud-pill" type="button">VERTICAL EDITION</button>
+  </div>
+  <div class="hud-bottom">
+    <div class="hud-coords"><span>VERTICAL KINETIC EDITORIAL</span><span>WRITING-MODE: VERTICAL-RL</span></div>
+  </div>
+</div></body></html>

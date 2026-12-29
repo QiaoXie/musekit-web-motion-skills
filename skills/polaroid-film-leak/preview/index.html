@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polaroid Film Leak · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #0A0605;
+      --surface: #1A100D;
+      --ink: #FFF7ED;
+      --ink-muted: #D6B8A8;
+      --accent: #FB923C;
+      --border: rgba(251,146,60,0.3);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,14,22,0.52);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.65);
+    }
+    .tagline {
+      max-width: 560px; font-size: 13.5px; line-height: 1.55;
+      color: var(--ink-muted); padding: 8px 18px; border-radius: 999px;
+      background: rgba(8,11,18,0.56); border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .foot {
+      position: fixed; left: 36px; right: 36px; bottom: 18px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+      color: var(--ink-muted); pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Polaroid Film Leak"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>KODAK // 400T</div>
+    <div class="nav-meta"><span>35MM 400T</span><span>LIGHT LEAK</span><span>WEBGL</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">ADVANCE FRAME</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ WEBGL 35MM ANALOG LIGHT LEAK ]</div>
+    <h1 class="headline">35MM FILM</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mx = 0.5, my = 0.5, framePulse = 0, t = 2.4;
+
+  const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+  const fs = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform vec2 u_mouse;
+    uniform float u_time;
+    uniform float u_pulse;
+    uniform vec3 u_bg;
+    uniform vec3 u_a;
+    uniform vec3 u_b;
+    uniform vec3 u_c;
+
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+    float noise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+    }
+
+    void main(){
+      vec2 uv = gl_FragCoord.xy / u_res;
+      float t = u_time * 0.35 + u_pulse;
+
+      // Subtle dark warm film negative base
+      vec3 col = u_bg;
+
+      // Vertical chemical light leaks bleeding from left/right sprocket edges
+      float x1 = 0.18 + 0.12 * sin(t * 0.9) + (u_mouse.x - 0.5) * 0.2;
+      float x2 = 0.78 + 0.10 * cos(t * 0.7) - (u_mouse.x - 0.5) * 0.18;
+      float leak1 = exp(-pow((uv.x - x1) * 3.8, 2.0)) * (0.55 + 0.45 * sin(uv.y * 3.2 - t));
+      float leak2 = exp(-pow((uv.x - x2) * 3.2, 2.0)) * (0.65 + 0.35 * cos(uv.y * 2.5 + t * 0.8));
+      float flare = exp(-length((uv - vec2(0.5 + 0.15 * sin(t * 0.5), 0.56)) * vec2(1.4, 2.2)) * 2.6);
+
+      // Soft organic film emulsion blooms
+      float n = noise(uv * 5.0 + vec2(t * 0.2, -t * 0.15));
+      col += u_a * leak1 * (0.85 + 0.35 * n);
+      col += u_b * leak2 * (0.75 + 0.35 * n);
+      col += u_c * pow(flare, 1.4) * 0.88;
+
+      // Authentic subtle silver-halide film grain
+      float grain = (hash(gl_FragCoord.xy * 0.5 + fract(u_time) * 100.0) - 0.5) * 0.055;
+      col += grain;
+
+      // Top & bottom 35mm cinema sprocket border mask (subtle)
+      float edgeBand = step(0.925, uv.y) + step(uv.y, 0.075);
+      float holeX = fract(uv.x * 18.0);
+      float holeY = uv.y > 0.5 ? (uv.y - 0.94) / 0.045 : (uv.y - 0.015) / 0.045;
+      float sprocket = step(0.28, holeX) * step(holeX, 0.72) * step(0.15, holeY) * step(holeY, 0.85);
+      col = mix(col, vec3(0.02, 0.015, 0.015), clamp(edgeBand, 0.0, 1.0) * 0.72);
+      col += vec3(0.16, 0.11, 0.09) * sprocket * clamp(edgeBand, 0.0, 1.0);
+
+      // Slight bottom vignette to keep typography crisp
+      col *= mix(0.62, 1.0, smoothstep(0.05, 0.38, uv.y));
+      gl_FragColor = vec4(1.0 - exp(-col * 1.18), 1.0);
+    }
+  `;
+
+  function compile(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, 'u_res');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uPulse = gl.getUniformLocation(prog, 'u_pulse');
+  gl.uniform3f(gl.getUniformLocation(prog, 'u_bg'), 0.0392, 0.0235, 0.0196);
+  gl.uniform3f(gl.getUniformLocation(prog, 'u_a'), 0.9176, 0.3451, 0.0471);
+  gl.uniform3f(gl.getUniformLocation(prog, 'u_b'), 0.9608, 0.6196, 0.0431);
+  gl.uniform3f(gl.getUniformLocation(prog, 'u_c'), 0.9922, 0.9020, 0.5412);
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth; my = 1 - e.clientY / innerHeight; });
+  document.getElementById('actionBtn').addEventListener('click', () => { framePulse += 1.8; });
+
+  function render(){
+    if(!reduced) t += 0.016;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform2f(uMouse, mx, my);
+    gl.uniform1f(uTime, t);
+    gl.uniform1f(uPulse, framePulse);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

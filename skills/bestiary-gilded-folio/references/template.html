@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bestiary Gilded Folio · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #0F182D;
+      --surface: #172542;
+      --ink: #F7F0DF;
+      --ink-muted: #C6B79A;
+      --accent: #ECC04E;
+      --border: rgba(236,192,78,0.34);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: Georgia, 'Times New Roman', serif;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(18,16,22,0.68);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-family: var(--font-serif);
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 700;
+      letter-spacing: 0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.82);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Bestiary Gilded Folio"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>BESTIARY // LAPIS</div>
+    <div class="nav-meta"><span>LAPIS ULTRAMARINE</span><span>DIAPER GOLD LEAF</span><span>WINGED GRIFFIN</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">GILDED FLARE</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ ULTRAMARINE DIAPER FIELD & GILDED GRIFFIN ]</div>
+    <h1 class="headline">BESTIARY</h1>
+  </main>
+  <script>
+/* ENGINE:BEGIN */
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.44, t = 10, shimmerPulse = 0;
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { shimmerPulse = 1.0; });
+
+  function drawWing(side, flap, scale){
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.rotate(-0.22 + flap);
+    for(let i = 0; i < 6; i++){
+      const len = scale * (1.05 - i * 0.11);
+      const ang = -0.35 + i * 0.21;
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.55, -scale * 0.16, len, -scale * 0.04);
+      ctx.quadraticCurveTo(len * 0.62, scale * 0.14, 0, scale * 0.06);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? '#ECC04E' : '#F7E7B4';
+      ctx.fill();
+      ctx.strokeStyle = '#0F182D';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced){
+      t += 0.018;
+      if(shimmerPulse > 0) shimmerPulse = Math.max(0, shimmerPulse - 0.016);
+    }
+
+    // Deep Lapis Lazuli Ultramarine background
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 40, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#1A2D54');
+    bg.addColorStop(0.6, '#0F182D');
+    bg.addColorStop(1, '#070C18');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Medieval gold-leaf diaper lattice with pointer specular wave
+    const step = 42;
+    const lx = mx * W, ly = my * H;
+    for(let x = step * 0.5; x < W; x += step){
+      for(let y = 78; y < H - 150; y += step){
+        const d = Math.hypot(x - lx, y - ly);
+        const glint = Math.max(0, 1 - d / 260) + shimmerPulse * 0.55;
+        ctx.strokeStyle = 'rgba(236,192,78,' + Math.min(0.55, 0.10 + glint * 0.28).toFixed(2) + ')';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y - step * 0.42);
+        ctx.lineTo(x + step * 0.42, y);
+        ctx.lineTo(x, y + step * 0.42);
+        ctx.lineTo(x - step * 0.42, y);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Tiny gold trefoil dot inside each diaper diamond
+        ctx.fillStyle = 'rgba(247,231,180,' + Math.min(0.85, 0.18 + glint * 0.45).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 1.8 + glint * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Central Vermilion & Gold Mandorla Medallion
+    const cx = W * 0.5, cy = H * 0.43;
+    const rx = Math.min(W * 0.27, 255);
+    const ry = Math.min(H * 0.25, 195);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Scalloped vermilion outer seal border
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx + 14, ry + 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#8F2420';
+    ctx.fill();
+    ctx.strokeStyle = '#ECC04E';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Inner ultramarine celestial sky
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#122140';
+    ctx.fill();
+    ctx.strokeStyle = '#F7E7B4';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Stylized medieval golden clouds & stars inside medallion
+    for(let i = 0; i < 10; i++){
+      const a = (i / 10) * Math.PI * 2 + t * 0.08;
+      const sx = Math.cos(a) * rx * 0.78, sy = Math.sin(a) * ry * 0.74;
+      ctx.fillStyle = '#ECC04E';
+      ctx.beginPath(); ctx.arc(sx, sy, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Symmetrical Heraldic Winged Griffin Silhouette in Gold Leaf
+    const wingScale = Math.min(rx, ry) * 0.86;
+    const flap = Math.sin(t * 2.1) * 0.09 + shimmerPulse * 0.16;
+    drawWing(-1, flap, wingScale);
+    drawWing(1, flap, wingScale);
+
+    // Griffin crowned crest & radiant sun halo
+    const haloR = wingScale * 0.34;
+    const hg = ctx.createRadialGradient(0, -14, 4, 0, -14, haloR);
+    hg.addColorStop(0, 'rgba(255,244,196,0.92)');
+    hg.addColorStop(0.55, 'rgba(236,192,78,0.45)');
+    hg.addColorStop(1, 'rgba(236,192,78,0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(0, -14, haloR, 0, Math.PI * 2); ctx.fill();
+
+    // Central golden griffin torso & beak crest
+    ctx.fillStyle = '#ECC04E';
+    ctx.strokeStyle = '#0F182D';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -wingScale * 0.48);
+    ctx.bezierCurveTo(wingScale * 0.22, -wingScale * 0.32, wingScale * 0.18, wingScale * 0.14, 0, wingScale * 0.46);
+    ctx.bezierCurveTo(-wingScale * 0.18, wingScale * 0.14, -wingScale * 0.22, -wingScale * 0.32, 0, -wingScale * 0.48);
+    ctx.fill(); ctx.stroke();
+
+    // Crimson chest escutcheon emblem
+    ctx.fillStyle = '#B8332A';
+    ctx.beginPath();
+    ctx.moveTo(0, -14); ctx.lineTo(18, 0); ctx.lineTo(0, 22); ctx.lineTo(-18, 0); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#FFF0B2'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+
+    // Four Corner Vermilion Bestiary Seals
+    const padX = Math.max(76, W * 0.11);
+    const sealPts = [
+      [padX, 128], [W - padX, 128],
+      [padX, H - 188], [W - padX, H - 188]
+    ];
+    for(const [sx, sy] of sealPts){
+      ctx.fillStyle = '#9E2A24';
+      ctx.beginPath(); ctx.arc(sx, sy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ECC04E'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

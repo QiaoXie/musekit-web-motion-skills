@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inference Cyan Shockwave · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #02070D;
+    --surface: #071B2A;
+    --ink-primary: #F0F9FF;
+    --ink-secondary: #9AC6DC;
+    --accent: #22D3EE;
+    --border: rgba(34,211,238,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>INFER // FP8</span></div>
+  <div class="hud-links mono"><span>FP8 TENSOR</span><span>FORWARD PASS</span><span>60FPS</span></div>
+  <button class="hud-btn mono" id="actionBtn">FIRE PULSE</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ FORWARD PASS ENERGY FIELD ]</div>
+  <h1 class="hero-title">INFERENCE</h1>
+</main>
+<script>
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) return;
+  const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+  const fs = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform vec2 u_mouse;
+    uniform float u_burst;
+    uniform vec3 u_bg, u_a, u_b, u_c;
+
+    void main(){
+      vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+      vec2 center = vec2((u_mouse.x - 0.5) * 0.45, 0.08 - (u_mouse.y - 0.5) * 0.3);
+      vec2 p = uv - center;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+
+      // Perspective tilt wave field
+      float wave1 = sin(r * 22.0 - u_time * 3.2 - u_burst * 5.0 + cos(ang * 4.0 + u_time) * 0.8);
+      float wave2 = cos(r * 14.0 - u_time * 2.1 + sin(ang * 6.0 - u_time * 0.7) * 0.6);
+      float field = wave1 * 0.6 + wave2 * 0.4;
+
+      // Crisp contour shockwave bands
+      float contour = smoothstep(0.18, 0.0, abs(fract(field * 1.4) - 0.5));
+      float coreRing = exp(-abs(r - 0.28 - 0.04 * sin(u_time * 2.0)) * 18.0);
+      float outerFade = exp(-r * 1.55);
+
+      vec3 col = u_bg;
+      col += u_a * (0.4 + 0.6 * smoothstep(-0.2, 0.9, field)) * outerFade * 1.1;
+      col += u_b * contour * outerFade * 1.35;
+      col += u_c * coreRing * 1.2;
+
+      // Subtle perspective horizon scanline
+      float grid = smoothstep(0.03, 0.0, abs(fract(uv.y * 12.0 - u_time * 0.5) - 0.5)) * 0.08;
+      col += u_b * grid;
+
+      col = 1.0 - exp(-col * 1.25);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+  function compile(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, 'u_res');
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+  const uBurst = gl.getUniformLocation(prog, 'u_burst');
+  gl.uniform3fv(gl.getUniformLocation(prog, 'u_bg'), [0.0078,0.0275,0.051]);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'u_a'), [0.0078,0.5176,0.7804]);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'u_b'), [0.1333,0.8275,0.9333]);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'u_c'), [0.8784,0.949,0.9961]);
+
+  let mx = 0.5, my = 0.45, tmx = 0.5, tmy = 0.45, burst = 0, t = 2.0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { tmx = e.clientX / innerWidth; tmy = e.clientY / innerHeight; });
+  document.getElementById('actionBtn').addEventListener('click', () => { burst += 1.0; });
+
+  function render(){
+    mx += (tmx - mx) * 0.07; my += (tmy - my) * 0.07;
+    if(!reduced) t += 0.018;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, t);
+    gl.uniform2f(uMouse, mx, my);
+    gl.uniform1f(uBurst, burst);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

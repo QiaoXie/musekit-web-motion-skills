@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arctic Glass Labyrinth · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #040B12;
+    --surface: #0A1C2C;
+    --ink-primary: #F0F9FF;
+    --ink-secondary: #A2CBE6;
+    --accent: #22D3EE;
+    --border: rgba(34,211,238,0.32);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.65);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .hero-sub { padding: 8px 18px; border-radius: 999px; background: rgba(4,6,13,0.62); backdrop-filter: blur(8px); }
+        
+</style>
+</head>
+<body>
+
+          <canvas id="gl"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>CRYO // MATRIX</span></div>
+            <nav class="hud-links"><span>SDF 3D</span><span>64 STEPS</span><span>REALTIME</span></nav>
+            <button class="hud-btn" id="modeBtn">HYPER SPEED ⚡</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ CRYSTALLINE RAYMARCH LABYRINTH ]</p>
+            <h1 class="hero-title">CRYO LAB</h1>
+          </main>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('gl');
+          const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+          const fs = `
+            precision highp float;
+            uniform vec2 u_res;
+            uniform float u_time;
+            uniform vec2 u_mouse;
+            uniform vec3 u_bg;
+            uniform vec3 u_c1;
+            uniform vec3 u_c2;
+            uniform vec3 u_c3;
+            mat2 rot(float a){ float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
+            float map(vec3 p){
+              p.xy *= rot(p.z * 0.08 + u_time * 0.12);
+              vec3 q = mod(p, 3.2) - 1.6;
+              float box = length(max(abs(q) - vec3(0.45, 0.45, 0.45), 0.0)) - 0.06;
+              float beamX = length(q.yz) - 0.11;
+              float beamY = length(q.xz) - 0.11;
+              float structD = min(box, min(beamX, beamY));
+              // Carve clear central flight tunnel
+              float tunnel = 1.15 - length(p.xy);
+              return max(structD, tunnel);
+            }
+            void main(){
+              vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+              vec2 m = (u_mouse - 0.5) * 0.9;
+              vec3 ro = vec3(m.x * 0.45, m.y * 0.45, u_time * 2.4);
+              vec3 rd = normalize(vec3(uv, 1.15));
+              rd.xy *= rot(m.x * 0.35);
+              float t = 0.0, glow = 0.0;
+              for(int i = 0; i < 64; i++){
+                vec3 p = ro + rd * t;
+                float d = map(p);
+                glow += 0.018 / (0.04 + abs(d));
+                if(d < 0.004 || t > 28.0) break;
+                t += d * 0.78;
+              }
+              float fog = exp(-t * 0.085);
+              vec3 col = u_bg;
+              vec3 neon = mix(u_c1, u_c2, 0.5 + 0.5 * sin(t * 0.35 - u_time));
+              col += neon * glow * 0.065 * fog;
+              col += u_c3 * pow(glow * 0.022, 2.2) * fog;
+              // Distant vanishing horizon light
+              float horizon = exp(-length(uv) * 3.8) * 0.45;
+              col += mix(u_c2, u_c3, 0.5) * horizon;
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `;
+          function compile(t, s){ const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+          const prog = gl.createProgram();
+          gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+          gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+          gl.linkProgram(prog); gl.useProgram(prog);
+          const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          const uRes = gl.getUniformLocation(prog, 'u_res');
+          const uTime = gl.getUniformLocation(prog, 'u_time');
+          const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+          gl.uniform3fv(gl.getUniformLocation(prog, 'u_bg'), [0.0157,0.0431,0.0706]);
+          gl.uniform3fv(gl.getUniformLocation(prog, 'u_c1'), [0.0078,0.5176,0.7804]);
+          gl.uniform3fv(gl.getUniformLocation(prog, 'u_c2'), [0.1333,0.8275,0.9333]);
+          gl.uniform3fv(gl.getUniformLocation(prog, 'u_c3'), [0.8784,0.949,0.9961]);
+          let mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5, speedMul = 1.0, acc = 2.6;
+          function resize(){
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+          }
+          window.addEventListener('resize', resize); resize();
+          window.addEventListener('pointermove', e => { tx = e.clientX / window.innerWidth; ty = 1 - e.clientY / window.innerHeight; });
+          document.getElementById('modeBtn').addEventListener('click', () => { speedMul = speedMul > 1.8 ? 1.0 : 2.8; });
+          let last = 0;
+          function render(now){
+            const dt = last ? Math.min(0.05, (now - last) * 0.001) : 0;
+            last = now;
+            if(!reduced) acc += dt * speedMul;
+            mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
+            gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.uniform1f(uTime, acc);
+            gl.uniform2f(uMouse, mx, my);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            if(!reduced) requestAnimationFrame(render);
+          }
+          render(0);
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

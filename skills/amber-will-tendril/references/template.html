@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Amber Will Tendril · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #0C0906;
+    --surface: #1A140C;
+    --ink-primary: #FFFDF7;
+    --ink-secondary: #D4C2A2;
+    --accent: #F59E0B;
+    --border: rgba(245,158,11,0.32);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.65);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .center-stage { justify-content: flex-end; padding-bottom: 72px; }
+          .hero-title { font-size: clamp(42px, 6vw, 78px); }
+          .hero-sub { padding: 8px 16px; border-radius: 999px; background: rgba(8,8,12,0.58); backdrop-filter: blur(8px); max-width: 620px; }
+  
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>WILL // REACH</span></div>
+            <nav class="hud-links"><span>CORE</span><span>REACH</span><span>GRASP</span></nav>
+            <button class="hud-btn" id="modeBtn">RELEASE</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ A MIND REACHING OUT ]</p>
+            <h1 class="hero-title">REACH</h1>
+          </main>
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('c');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = 0, H = 0, dpr = 1, mx = 0.56, my = 0.44;
+          function resize(){
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          window.addEventListener('resize', resize); resize();
+          window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  
+          let held = true;
+          const shards = [];
+          for(let i = 0; i < 9; i++) shards.push({ a: i * 0.7, r: 0.22 + (i % 3) * 0.07, s: 10 + (i % 4) * 4 });
+          document.getElementById('modeBtn').addEventListener('click', () => { held = !held; });
+          function draw(now){
+            const t = reduced ? 1.6 : now * 0.001;
+            ctx.fillStyle = '#0C0906'; ctx.fillRect(0, 0, W, H);
+            const cx = W * 0.5, cy = H * 0.42;
+            const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, 90);
+            core.addColorStop(0, '#FFFBEB');
+            core.addColorStop(0.35, '#F59E0B');
+            core.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, 90, 0, Math.PI * 2); ctx.fill();
+            let best = 0, bestD = 1e9;
+            shards.forEach((sh, i) => {
+              const ang = sh.a + (reduced ? 0 : t * 0.15);
+              sh.x = cx + Math.cos(ang) * sh.r * Math.min(W, H) * 1.15;
+              sh.y = cy + Math.sin(ang * 1.3) * sh.r * Math.min(W, H) * 0.85;
+              const d = Math.hypot(sh.x - mx * W, sh.y - my * H);
+              if(d < bestD){ bestD = d; best = i; }
+            });
+            shards.forEach((sh, i) => {
+              const chosen = held && i === best;
+              if(chosen){
+                sh.x += (cx - sh.x) * 0.18;
+                sh.y += (cy - sh.y) * 0.18;
+              }
+              ctx.save();
+              ctx.translate(sh.x, sh.y);
+              ctx.rotate(sh.a + t * 0.2);
+              ctx.strokeStyle = chosen ? '#FFFBEB' : '#FDE68A';
+              ctx.lineWidth = chosen ? 2 : 1;
+              ctx.strokeRect(-sh.s, -sh.s * 0.6, sh.s * 2, sh.s * 1.2);
+              ctx.restore();
+              const target = chosen ? sh : shards[best];
+              if(i < 5){
+                ctx.strokeStyle = chosen ? '#FFFBEB' : '#F59E0B';
+                ctx.globalAlpha = chosen ? 0.95 : 0.28;
+                ctx.lineWidth = chosen ? 2.2 : 1;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.quadraticCurveTo((cx + target.x) / 2 + Math.sin(t + i) * 40, (cy + target.y) / 2 - 30, target.x, target.y);
+                ctx.stroke();
+              }
+            });
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#FFFBEB';
+            ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+            if(!reduced) requestAnimationFrame(draw);
+          }
+          draw(0);
+        
+/* ENGINE:END */
+</script>
+</body>
+</html>

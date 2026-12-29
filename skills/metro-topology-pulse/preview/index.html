@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metro Topology Pulse · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #F4F6F8;
+      --surface: #FFFFFF;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --accent: #DC2626;
+      --border: rgba(15,23,42,0.14);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.82);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 22px rgba(255,255,255,0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Metro Topology Pulse"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>TRANSIT // DIAGRAM</div>
+    <div class="nav-meta"><span>6 TRANSIT LINES</span><span>45° TOPOLOGY</span><span>LIVE DISPATCH</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">RUSH HOUR</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ OCTILINEAR SUBWAY LINES & INTERCHANGE PULSES ]</div>
+    <h1 class="headline">METROPOLIS</h1>
+  </main>
+  <script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.45, t = 15, rushHour = false;
+
+  // Normalized coordinates inside safe map stage [0..1] x [0..1]
+  const LINES = [
+    { name: 'L1', color: '#DC2626', pts: [[0.08,0.26],[0.26,0.26],[0.38,0.44],[0.62,0.44],[0.74,0.26],[0.92,0.26]] },
+    { name: 'L2', color: '#2563EB', pts: [[0.14,0.80],[0.28,0.62],[0.38,0.44],[0.50,0.44],[0.62,0.62],[0.88,0.62]] },
+    { name: 'L3', color: '#059669', pts: [[0.26,0.12],[0.26,0.26],[0.26,0.62],[0.40,0.78],[0.74,0.78],[0.86,0.62]] },
+    { name: 'L4', color: '#D97706', pts: [[0.10,0.52],[0.26,0.52],[0.38,0.44],[0.50,0.26],[0.74,0.26],[0.84,0.12]] },
+    { name: 'L5', color: '#7C3AED', pts: [[0.50,0.10],[0.50,0.26],[0.50,0.44],[0.50,0.78],[0.60,0.88]] },
+    { name: 'L6', color: '#0891B2', pts: [[0.16,0.14],[0.38,0.44],[0.62,0.44],[0.74,0.62],[0.90,0.82]] }
+  ];
+  const HUBS = [
+    { x: 0.26, y: 0.26, label: 'NORTH GATE' },
+    { x: 0.38, y: 0.44, label: 'CENTRAL' },
+    { x: 0.50, y: 0.44, label: 'CIVIC PLAZA' },
+    { x: 0.62, y: 0.44, label: 'UNION HUB' },
+    { x: 0.74, y: 0.26, label: 'EAST DOCK' },
+    { x: 0.50, y: 0.78, label: 'SOUTH TERM' },
+    { x: 0.26, y: 0.62, label: 'WEST QUAY' }
+  ];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { rushHour = !rushHour; });
+
+  function samplePolyline(pts, u){
+    const segs = [];
+    let total = 0;
+    for(let i = 0; i < pts.length - 1; i++){
+      const d = Math.hypot(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1]);
+      segs.push(d); total += d;
+    }
+    let dist = u * total;
+    for(let i = 0; i < segs.length; i++){
+      if(dist <= segs[i] || i === segs.length - 1){
+        const f = segs[i] > 0 ? dist / segs[i] : 0;
+        const x = pts[i][0] + (pts[i+1][0] - pts[i][0]) * f;
+        const y = pts[i][1] + (pts[i+1][1] - pts[i][1]) * f;
+        const ang = Math.atan2(pts[i+1][1] - pts[i][1], pts[i+1][0] - pts[i][0]);
+        return [x, y, ang];
+      }
+      dist -= segs[i];
+    }
+    return [pts[0][0], pts[0][1], 0];
+  }
+
+  function render(){
+    if(!reduced) t += rushHour ? 0.014 : 0.0075;
+    ctx.fillStyle = '#F4F6F8';
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.max(70, W * 0.08);
+    const topY = 92, botY = H - 180;
+    const mapW = W - padX * 2, mapH = botY - topY;
+    const toPx = ([ux, uy]) => [padX + ux * mapW, topY + uy * mapH];
+
+    // Subtle Swiss architectural grid
+    ctx.strokeStyle = 'rgba(15,23,42,0.045)';
+    ctx.lineWidth = 1;
+    for(let x = padX; x <= W - padX; x += 48){
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, botY); ctx.stroke();
+    }
+    for(let y = topY; y <= botY; y += 48){
+      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke();
+    }
+
+    // Abstract schematic river band meandering across the diagram
+    ctx.strokeStyle = 'rgba(186,230,253,0.68)';
+    ctx.lineWidth = 34;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(padX - 30, topY + mapH * 0.72);
+    ctx.lineTo(padX + mapW * 0.30, topY + mapH * 0.72);
+    ctx.lineTo(padX + mapW * 0.44, topY + mapH * 0.56);
+    ctx.lineTo(padX + mapW * 0.72, topY + mapH * 0.56);
+    ctx.lineTo(W - padX + 30, topY + mapH * 0.38);
+    ctx.stroke();
+
+    // Draw all 6 octilinear subway lines with clean white casing
+    LINES.forEach((line, lIdx) => {
+      const pxPts = line.pts.map(toPx);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      pxPts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+      ctx.stroke();
+
+      ctx.strokeStyle = line.color;
+      ctx.lineWidth = 6.2;
+      ctx.beginPath();
+      pxPts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+      ctx.stroke();
+
+      // Intermediate local station ticks
+      pxPts.forEach(([x, y]) => {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = line.color; ctx.lineWidth = 2.2; ctx.stroke();
+      });
+
+      // Live trains traveling both directions along each line
+      const trainCount = rushHour ? 4 : 2;
+      for(let k = 0; k < trainCount; k++){
+        const dir = k % 2 === 0 ? 1 : -1;
+        const raw = (t * (0.45 + lIdx * 0.05) + k / trainCount + lIdx * 0.13) % 1;
+        const u = dir > 0 ? raw : (1 - raw);
+        const [tx, ty, ang] = samplePolyline(pxPts, u);
+
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.roundRect(-11, -5, 22, 10, 5);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-5, -2.2, 10, 4.4);
+        ctx.fillStyle = line.color;
+        ctx.beginPath(); ctx.arc(7.5, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // Major interchange station capsules with pointer proximity pulse
+    ctx.font = '700 9.5px monospace';
+    ctx.textAlign = 'center';
+    HUBS.forEach((hub, idx) => {
+      const [hx, hy] = toPx([hub.x, hub.y]);
+      const dist = Math.hypot(hx - mx * W, hy - my * H);
+      const focus = Math.max(0, 1 - dist / 180);
+      const pulse = ((t * 1.1 + idx * 0.23) % 1);
+
+      // Expanding interchange ring
+      ctx.strokeStyle = 'rgba(15,23,42,' + ((1 - pulse) * (0.28 + focus * 0.4)).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(hx, hy, 10 + pulse * 24, 0, Math.PI * 2); ctx.stroke();
+
+      // Bold interchange double-ring capsule
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(hx, hy, 9.5 + focus * 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(hub.label, hx, hy - 16 - focus * 3);
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starfield Homepage 96 · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #04071B;
+      --surface: #0D1338;
+      --ink: #FEFCE8;
+      --ink-muted: #A5B4FC;
+      --accent: #FACC15;
+      --border: rgba(250,204,21,0.32);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,14,22,0.58);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.68);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Starfield Homepage 96"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>HOME // 1996</div>
+    <div class="nav-meta"><span>800x600</span><span>TILED STARS</span><span>MARQUEE</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">CYCLE THEME</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ TILED STARFIELD & BEVEL HOMEPAGE ]</div>
+    <h1 class="headline">STARFIELD</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.0, mx = 0.5, my = 0.5, themeIdx = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const themes = [
+    { bg: '#04071B', tile: '#0A1033', frame: '#C0C0C0', hi: '#FFFFFF', lo: '#4B5563', bar: '#1D4ED8', neon: '#FACC15', sub: '#38BDF8' },
+    { bg: '#08051A', tile: '#150B36', frame: '#D4D4D8', hi: '#FFFFFF', lo: '#52525B', bar: '#7E22CE', neon: '#34D399', sub: '#F472B6' },
+    { bg: '#031214', tile: '#082428', frame: '#CBD5E1', hi: '#FFFFFF', lo: '#475569', bar: '#0F766E', neon: '#FDE047', sub: '#22D3EE' }
+  ];
+
+  const stars = Array.from({length: 90}, (_, i) => ({
+    x: (Math.sin(i * 19.7 + 1.2) * 43758.5 % 1 + 1) % 1,
+    y: (Math.sin(i * 73.1 + 4.5) * 43758.5 % 1 + 1) % 1,
+    size: i % 5 === 0 ? 3 : 2,
+    ph: i * 0.9,
+    col: i % 3 === 0 ? '#FACC15' : i % 3 === 1 ? '#38BDF8' : '#F472B6'
+  }));
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { themeIdx = (themeIdx + 1) % themes.length; });
+
+  function drawBevelBox(x, y, w, h, th, inset){
+    ctx.fillStyle = th.tile;
+    ctx.fillRect(x, y, w, h);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = inset ? th.lo : th.hi;
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+    ctx.strokeStyle = inset ? th.hi : th.lo;
+    ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.stroke();
+  }
+
+  function render(){
+    if(!reduced) t += 0.018;
+    const th = themes[themeIdx];
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Repeating 90s tiled grid + twinkling pixel stars
+    const tile = 64;
+    const ox = ((mx - 0.5) * 32 + t * 8) % tile;
+    const oy = ((my - 0.5) * 24 + t * 4) % tile;
+    ctx.strokeStyle = 'rgba(165,180,252,0.08)';
+    ctx.lineWidth = 1;
+    for(let x = -tile + ox; x < W + tile; x += tile){
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for(let y = -tile + oy; y < H + tile; y += tile){
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    for(const s of stars){
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + s.ph));
+      const sx = (s.x * W + (mx - 0.5) * 22 + W) % W;
+      const sy = (s.y * H + (my - 0.5) * 16 + H) % H;
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = s.col;
+      ctx.fillRect(sx, sy, s.size, s.size);
+      if(s.size > 2){
+        ctx.fillRect(sx - 3, sy + 1, 9, 1);
+        ctx.fillRect(sx + 1, sy - 3, 1, 9);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Central 90s beveled personal homepage portal frame
+    const fw = Math.min(W * 0.66, 760);
+    const fh = Math.min(H * 0.44, 340);
+    const fx = (W - fw) * 0.5;
+    const fy = H * 0.16;
+
+    drawBevelBox(fx, fy, fw, fh, th, false);
+
+    // Classic blue gradient title bar
+    const barG = ctx.createLinearGradient(fx, fy, fx + fw, fy);
+    barG.addColorStop(0, th.bar);
+    barG.addColorStop(1, '#0F172A');
+    ctx.fillStyle = barG;
+    ctx.fillRect(fx + 5, fy + 5, fw - 10, 28);
+    ctx.font = '700 11px JetBrains Mono, monospace';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('INDEX.HTML — PERSONAL HOMEPAGE (EST. 1996)', fx + 16, fy + 23);
+
+    // Marquee banner strip inside homepage
+    const mqY = fy + 46;
+    drawBevelBox(fx + 18, mqY, fw - 36, 36, th, true);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fx + 22, mqY + 3, fw - 44, 30);
+    ctx.clip();
+    const marqueeStr = '★ WELCOME TO MY HOMEPAGE ★ BEST VIEWED AT 800x600 ★ SIGN THE GUESTBOOK ★ MIDI ON ★   ';
+    ctx.font = '700 13px JetBrains Mono, monospace';
+    ctx.fillStyle = th.neon;
+    const scrollX = (t * 68) % 660;
+    ctx.fillText(marqueeStr + marqueeStr, fx + 26 - scrollX, mqY + 23);
+    ctx.restore();
+
+    // Rainbow animated <hr> divider bar
+    const hrY = mqY + 52;
+    const rg = ctx.createLinearGradient(fx + 18 + Math.sin(t) * 60, hrY, fx + fw - 18, hrY);
+    rg.addColorStop(0, '#F43F5E');
+    rg.addColorStop(0.25, '#FACC15');
+    rg.addColorStop(0.5, '#34D399');
+    rg.addColorStop(0.75, '#38BDF8');
+    rg.addColorStop(1, '#C084FC');
+    ctx.fillStyle = rg;
+    ctx.fillRect(fx + 18, hrY, fw - 36, 6);
+
+    // Three classic 90s table-layout content boxes
+    const colW = (fw - 60) / 3;
+    const boxY = hrY + 22;
+    const boxH = fh - (boxY - fy) - 22;
+    const panels = [
+      { title: 'MY LINKS', lines: ['> COOL SITES', '> MIDI ARCHIVE', '> PIXEL ICONS', '> WEBRING #98'] },
+      { title: 'STATUS', lines: ['ONLINE: YES', 'MODEM: 28.8K', 'HTML: VER 3.2', 'HITS: 04,812'] },
+      { title: 'BADGES', lines: ['[ 800x600 OK ]', '[ NO FRAMES  ]', '[ HAND CODED ]', '[ NET READY  ]'] }
+    ];
+    panels.forEach((pan, i) => {
+      const bx = fx + 18 + i * (colW + 12);
+      drawBevelBox(bx, boxY, colW, boxH, th, true);
+      ctx.fillStyle = th.sub;
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText(pan.title, bx + 14, boxY + 24);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '500 11px JetBrains Mono, monospace';
+      pan.lines.forEach((ln, li) => {
+        ctx.fillText(ln, bx + 14, boxY + 48 + li * 22);
+      });
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

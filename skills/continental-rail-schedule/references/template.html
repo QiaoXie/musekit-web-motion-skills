@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Continental Rail Schedule · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #F5EFE1;
+      --surface: #FCF8EE;
+      --ink: #1D1916;
+      --ink-muted: #54483D;
+      --accent: #A62B24;
+      --border: rgba(29,25,22,0.18);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.82);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 22px rgba(255,255,255,0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Continental Rail Schedule"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>EXPRESS // CET</div>
+    <div class="nav-meta"><span>CONTINENTAL RAIL</span><span>CET TIMETABLE</span><span>EXPRESS TRAINS</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">EXPRESS RUN</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ VINTAGE EUROPEAN RAIL NETWORK & TIMETABLE ]</div>
+    <h1 class="headline">TIMETABLE</h1>
+  </main>
+  <script>
+/* ENGINE:BEGIN */
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.45, t = 14, express = false;
+
+  const STATIONS = [
+    { x: 0.14, y: 0.34, name: 'PARIS' },
+    { x: 0.28, y: 0.22, name: 'BRUSSELS' },
+    { x: 0.46, y: 0.20, name: 'BERLIN' },
+    { x: 0.34, y: 0.48, name: 'ZURICH' },
+    { x: 0.20, y: 0.62, name: 'LYON' },
+    { x: 0.50, y: 0.56, name: 'MILAN' },
+    { x: 0.66, y: 0.36, name: 'PRAGUE' },
+    { x: 0.72, y: 0.54, name: 'VIENNA' },
+    { x: 0.86, y: 0.44, name: 'BUDAPEST' },
+    { x: 0.64, y: 0.70, name: 'VENICE' }
+  ];
+  const TRACKS = [
+    [0,1,2,6,7,8],
+    [0,3,5,9,7],
+    [0,4,5,7,8],
+    [1,3,6,8],
+    [2,3,5]
+  ];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { express = !express; });
+
+  function drawSleeperTrack(ax, ay, bx, by, color){
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+
+    // Vintage hatched white railway sleeper dashes
+    ctx.strokeStyle = '#F5EFE1';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function render(){
+    if(!reduced) t += express ? 0.012 : 0.0055;
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 50, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#FCF8EE');
+    bg.addColorStop(0.68, '#F5EFE1');
+    bg.addColorStop(1, '#E5D9BF');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.max(66, W * 0.08);
+    const topY = 86, mapBotY = H - 226;
+    const mapW = W - padX * 2, mapH = mapBotY - topY;
+    const toPx = st => [padX + st.x * mapW, topY + st.y * mapH];
+
+    // Double vintage railway atlas border
+    ctx.strokeStyle = 'rgba(29,25,22,0.32)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(padX, topY, mapW, mapH);
+    ctx.strokeStyle = 'rgba(166,43,36,0.32)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padX + 5, topY + 5, mapW - 10, mapH - 10);
+
+    // Draw vintage continental rail lines
+    TRACKS.forEach((tr, idx) => {
+      const col = idx % 2 === 0 ? '#1E4072' : '#A62B24';
+      for(let i = 0; i < tr.length - 1; i++){
+        const [ax, ay] = toPx(STATIONS[tr[i]]);
+        const [bx, by] = toPx(STATIONS[tr[i+1]]);
+        drawSleeperTrack(ax, ay, bx, by, col);
+      }
+    });
+
+    // Global CET timetable clock synced with pointer & time
+    const clockProg = (t * 0.25 + mx * 0.45) % 1;
+    const hrs = Math.floor(6 + clockProg * 16);
+    const mins = Math.floor((clockProg * 16 * 60) % 60);
+    const timeStr = String(hrs).padStart(2,'0') + ':' + String(mins).padStart(2,'0') + ' CET';
+
+    // Moving express trains along each route
+    TRACKS.forEach((tr, idx) => {
+      const segCount = tr.length - 1;
+      const uTotal = (clockProg * 1.4 + idx * 0.19) % 1;
+      const pos = uTotal * segCount;
+      const seg = Math.min(segCount - 1, Math.floor(pos));
+      const f = pos - seg;
+      const [ax, ay] = toPx(STATIONS[tr[seg]]);
+      const [bx, by] = toPx(STATIONS[tr[seg+1]]);
+      const tx = ax + (bx - ax) * f;
+      const ty = ay + (by - ay) * f;
+      const ang = Math.atan2(by - ay, bx - ax);
+
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(ang);
+      ctx.fillStyle = idx % 2 === 0 ? '#A62B24' : '#1E4072';
+      ctx.fillRect(-10, -4, 20, 8);
+      ctx.fillStyle = '#F5EFE1';
+      ctx.fillRect(-6, -1.8, 4, 3.6);
+      ctx.fillRect(1, -1.8, 4, 3.6);
+      ctx.strokeStyle = '#B88424'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(-10, -4, 20, 8);
+      ctx.restore();
+    });
+
+    // Vintage roundel station plaques
+    ctx.font = '700 10px monospace';
+    ctx.textAlign = 'center';
+    STATIONS.forEach(st => {
+      const [sx, sy] = toPx(st);
+      ctx.fillStyle = '#FCF8EE';
+      ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1D1916'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#A62B24';
+      ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#1D1916';
+      ctx.fillText(st.name, sx, sy - 11);
+    });
+
+    // Synchronized brass timetable bar below map (safely above lower-stage headline)
+    const barY = mapBotY + 26;
+    ctx.strokeStyle = 'rgba(29,25,22,0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padX, barY); ctx.lineTo(padX + mapW, barY); ctx.stroke();
+
+    ctx.font = '600 9px monospace';
+    for(let h = 0; h <= 16; h += 2){
+      const x = padX + (h / 16) * mapW;
+      ctx.beginPath(); ctx.moveTo(x, barY - 6); ctx.lineTo(x, barY + 6); ctx.stroke();
+      ctx.fillStyle = '#54483D';
+      ctx.fillText(String(6 + h).padStart(2,'0') + ':00', x, barY + 18);
+    }
+
+    // Active brass time cursor
+    const cx = padX + clockProg * mapW;
+    ctx.fillStyle = '#A62B24';
+    ctx.beginPath();
+    ctx.moveTo(cx, barY - 12); ctx.lineTo(cx + 6, barY - 3); ctx.lineTo(cx - 6, barY - 3); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#1D1916';
+    ctx.fillText(timeStr, cx, barY - 17);
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

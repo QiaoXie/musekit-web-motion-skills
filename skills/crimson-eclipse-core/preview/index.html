@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crimson Eclipse Core · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #090305;
+    --surface: #1A090E;
+    --ink-primary: #FFF1F2;
+    --ink-secondary: #D4A3AB;
+    --accent: #FB7185;
+    --border-subtle: rgba(251,113,133,0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>ECLIPSE // 88</div>
+            <div class="nav-links"><span>HORIZON</span><span>LENSING</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">SHIFT SPIN ↻</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ CORONA GRAVITATIONAL RING ]</div>
+            <h1 class="hero-title">ECLIPSE</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">NATIVE WEBGL 1.0 &nbsp; RELATIVISTIC SHADER</div>
+          </div>
+        
+<script>
+
+          const canvas = document.getElementById('stage');
+          const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let mx = 0.0, my = 0.0, spin = 1.0;
+          window.addEventListener('pointermove', e => {
+            mx = (e.clientX / window.innerWidth - 0.5) * 0.5;
+            my = -(e.clientY / window.innerHeight - 0.5) * 0.5;
+          });
+          document.getElementById('modeBtn').addEventListener('click', () => { spin = spin > 0 ? -1.4 : 1.0; });
+          const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+          const fs = `
+            precision highp float;
+            uniform vec2 u_res;
+            uniform float u_time;
+            uniform vec2 u_mouse;
+            uniform float u_spin;
+            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p){
+              vec2 i = floor(p), f = fract(p);
+              f = f*f*(3.0-2.0*f);
+              return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+            }
+            void main(){
+              vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+              vec2 p = uv - u_mouse * 0.25;
+              float r = length(p);
+              float a = atan(p.y, p.x);
+              // Gravitational lensing bend
+              float bend = 0.16 / max(r, 0.08);
+              vec2 lensed = p * (1.0 + bend * 0.35);
+              float t = u_time * u_spin;
+              // Swirl accretion disk
+              float swirl = a + 3.2 / (r + 0.18) - t * 0.85;
+              float n1 = noise(vec2(r * 9.0 - t * 0.4, swirl * 2.5));
+              float n2 = noise(vec2(r * 18.0, swirl * 5.0 + n1 * 2.0));
+              // Elliptical tilted disk projection
+              vec2 dp = vec2(p.x * cos(0.32) - p.y * sin(0.32), (p.x * sin(0.32) + p.y * cos(0.32)) * 3.1);
+              float dr = length(dp);
+              float disk = exp(-pow((dr - 0.44) * 5.8, 2.0)) * (0.55 + 0.65 * n2);
+              // Photon ring around event horizon
+              float ring = exp(-pow((r - 0.235) * 28.0, 2.0)) * 1.45;
+              float halo = exp(-pow((r - 0.26) * 6.5, 2.0)) * (0.45 + 0.4 * n1);
+              // Background starfield bent by gravity
+              vec2 starUv = floor(lensed * 55.0);
+              float star = step(0.992, hash(starUv)) * smoothstep(0.24, 0.45, r) * 0.7;
+              vec3 bg = vec3(0.035, 0.012, 0.020);
+              vec3 cA = vec3(0.957, 0.247, 0.369);
+              vec3 cB = vec3(0.624, 0.071, 0.224);
+              vec3 cC = vec3(0.992, 0.729, 0.455);
+              vec3 col = bg + star * cC;
+              col += halo * mix(cB, cA, n1) * 0.85;
+              col += disk * mix(cA, cC, n2) * 1.25;
+              col += ring * mix(cC, vec3(1.0), 0.55);
+              // Event horizon shadow
+              float horizon = smoothstep(0.215, 0.232, r);
+              col *= horizon;
+              // Thin front disk crossing over shadow
+              float frontDisk = exp(-pow((dp.y + 0.04) * 16.0, 2.0)) * smoothstep(0.55, 0.18, abs(dp.x)) * (0.4 + 0.6 * n2);
+              col += frontDisk * mix(cA, cC, 0.5) * 0.8;
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `;
+          if (gl) {
+            const prog = gl.createProgram();
+            const add = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(prog, sh); };
+            add(gl.VERTEX_SHADER, vs); add(gl.FRAGMENT_SHADER, fs);
+            gl.linkProgram(prog); gl.useProgram(prog);
+            const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+            const uRes = gl.getUniformLocation(prog, 'u_res');
+            const uTime = gl.getUniformLocation(prog, 'u_time');
+            const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+            const uSpin = gl.getUniformLocation(prog, 'u_spin');
+            const resize = () => {
+              const dpr = Math.min(2, window.devicePixelRatio || 1);
+              canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+              gl.viewport(0, 0, canvas.width, canvas.height);
+            };
+            resize(); window.addEventListener('resize', resize);
+            let t = 2.4;
+            const loop = () => {
+              t += reduced ? 0 : 0.016;
+              gl.uniform2f(uRes, canvas.width, canvas.height);
+              gl.uniform1f(uTime, t);
+              gl.uniform2f(uMouse, mx, my);
+              gl.uniform1f(uSpin, spin);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              if (!reduced) requestAnimationFrame(loop);
+            };
+            loop();
+          }
+        
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+MuseKit Digital Art & Motion Visual Specification License
+Copyright (c) 2026 MuseKit Studio
+
+This style package (SKILL.md, tokens.json, checklist.md, and original interactive preview HTML)
+is an original digital art visual & motion specification created by MuseKit Studio.
+
+Permitted:
+- Personal and commercial web projects (including client work).
+- Local coding agent usage (Cursor, Claude Code, Codex, etc.).
+- Modification and adaptation of visual tokens, shaders, and motion parameters.
+
+Notice:
+- This package contains zero third-party trademarks, photos, proprietary fonts, or copied source code.
+- All generative visuals and motion previews are procedurally authored from scratch.

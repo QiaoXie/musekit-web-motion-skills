@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brushed Titanium Louvers · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #0B0C0E;
+    --surface: #17191D;
+    --ink-primary: #FAFAFA;
+    --ink-secondary: #A8ADB8;
+    --accent: #E2E8F0;
+    --border-subtle: rgba(255,255,255,0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>FACADE // TI</div>
+            <div class="nav-links"><span>SLATS</span><span>FACADE</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">FLIP ANGLE ⇄</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ ARCHITECTURAL KINETIC LOUVERS ]</div>
+            <h1 class="hero-title">LOUVER</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">28 ARCHITECTURAL LOUVERS &nbsp; REALTIME SHADING</div>
+          </div>
+        
+<script>
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, t = 1.4, mx = 0.5, my = 0.5, flipBias = 0;
+          window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+          document.getElementById('modeBtn').addEventListener('click', () => { flipBias = flipBias ? 0 : 1.1; });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          function parseHex(h) {
+            const s = h.replace('#', '');
+            return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+          }
+          const rgbA = parseHex('#1E2128'), rgbB = parseHex('#64748B'), rgbC = parseHex('#F1F5F9');
+          function mixRgb(a, b, f) {
+            return 'rgb(' + Math.round(a[0]+(b[0]-a[0])*f) + ',' + Math.round(a[1]+(b[1]-a[1])*f) + ',' + Math.round(a[2]+(b[2]-a[2])*f) + ')';
+          }
+          const N = 28;
+          function draw() {
+            ctx.fillStyle = '#0B0C0E';
+            ctx.fillRect(0, 0, W, H);
+            t += reduced ? 0 : 0.018;
+            const step = W / N;
+            for (let i = 0; i < N; i++) {
+              const frac = (i + 0.5) / N;
+              const dist = Math.abs(frac - mx);
+              const wave = Math.sin(frac * 5.2 - t) * 0.55 + Math.max(0, 1 - dist * 2.8) * 1.15 + flipBias;
+              const angle = Math.max(-1.25, Math.min(1.25, wave - 0.55));
+              const w = Math.max(6, Math.abs(Math.cos(angle)) * (step * 0.88));
+              const cx = (i + 0.5) * step;
+              const light = Math.max(0, Math.min(1, 0.5 + Math.sin(angle) * 0.55));
+              const grad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
+              grad.addColorStop(0, mixRgb(rgbA, rgbB, light * 0.6));
+              grad.addColorStop(0.5, mixRgb(rgbB, rgbC, light));
+              grad.addColorStop(1, mixRgb(rgbA, rgbB, (1 - light) * 0.5));
+              ctx.fillStyle = grad;
+              ctx.fillRect(cx - w * 0.5, 0, w, H);
+              // Crisp architectural rim highlight
+              ctx.fillStyle = '#F1F5F9';
+              ctx.globalAlpha = 0.25 + light * 0.45;
+              ctx.fillRect(cx + w * 0.5 - 1.5, 0, 1.5, H);
+              ctx.globalAlpha = 1;
+            }
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+</script>
+
+
+</body>
+</html>

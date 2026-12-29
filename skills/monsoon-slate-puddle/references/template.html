@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Monsoon Slate Puddle · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #081016;
+    --surface: #11202B;
+    --ink-primary: #F0F9FF;
+    --ink-secondary: #9AB8C9;
+    --accent: #38BDF8;
+    --border: rgba(56,189,248,0.28);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>MONSOON // 06</span></div>
+  <div class="hud-links mono"><span>MONSOON</span><span>RIPPLES</span><span>SLATE</span></div>
+  <button class="hud-btn mono" id="actionBtn">DROP RAIN</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ RAINY SLATE WATER RIPPLES ]</div>
+  <h1 class="hero-title">MONSOON</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.6;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ripples = [
+    { x: 0.30, y: 0.36, r: 45, max: 170 },
+    { x: 0.54, y: 0.44, r: 82, max: 210 },
+    { x: 0.72, y: 0.32, r: 24, max: 155 },
+    { x: 0.42, y: 0.28, r: 112, max: 185 },
+    { x: 0.62, y: 0.56, r: 64, max: 165 }
+  ];
+
+  function addDrop(ux, uy){
+    ripples.push({ x: ux, y: uy, r: 4, max: 150 + Math.random() * 80 });
+    if(ripples.length > 18) ripples.shift();
+  }
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  canvas.addEventListener('pointerdown', e => addDrop(e.clientX / W, e.clientY / H));
+  document.getElementById('actionBtn').addEventListener('click', () => {
+    for(let k = 0; k < 3; k++) addDrop(0.18 + Math.random() * 0.64, 0.16 + Math.random() * 0.48);
+  });
+
+  function render(){
+    if(!reduced){
+      t += 0.016;
+      if(Math.random() < 0.07) addDrop(0.12 + Math.random() * 0.76, 0.12 + Math.random() * 0.56);
+    }
+
+    ctx.fillStyle = '#081016';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle slanted monsoon rain streaks
+    ctx.strokeStyle = 'rgba(125,211,252,0.14)';
+    ctx.lineWidth = 1;
+    for(let i = 0; i < 42; i++){
+      const rx = ((i * 97 + t * 240) % (W + 100)) - 50;
+      const ry = ((i * 131 + t * 620) % H);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 34); ctx.stroke();
+    }
+
+    // Concentric layered water ripples
+    for(let i = ripples.length - 1; i >= 0; i--){
+      const rp = ripples[i];
+      if(!reduced) rp.r += 1.45;
+      if(rp.r > rp.max){ ripples.splice(i, 1); continue; }
+      const life = 1 - rp.r / rp.max;
+      const px = rp.x * W, py = rp.y * H;
+
+      for(let ring = 0; ring < 3; ring++){
+        const rr = rp.r - ring * 18;
+        if(rr <= 0) continue;
+        ctx.beginPath();
+        ctx.ellipse(px, py, rr, rr * 0.68, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = ring === 0 ? `rgba(224,242,254,${life * 0.65})` : `rgba(56,189,248,${life * 0.35})`;
+        ctx.lineWidth = ring === 0 ? 1.8 : 1.0;
+        ctx.stroke();
+      }
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dialup Modem Spectrogram · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #050911;
+      --surface: #0C1424;
+      --ink: #F0F9FF;
+      --ink-muted: #93B4D4;
+      --accent: #22D3EE;
+      --border: rgba(34,211,238,0.28);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,14,22,0.58);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.68);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Dialup Modem Spectrogram"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>MODEM // 56K</div>
+    <div class="nav-meta"><span>V.90 PCM</span><span>2100 HZ</span><span>56.6 KBPS</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">REDIAL 56K</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ V.90 HANDSHAKE AUDIO SPECTROGRAM ]</div>
+    <h1 class="headline">DIALUP 56K</h1>
+  </main>
+<script>
+/* ENGINE:BEGIN */
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 2.4, mx = 0.5, my = 0.45, redialPulse = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COLS = 72;
+  const ROWS = 26;
+  const history = [];
+
+  function sampleSpectrum(time, colNorm){
+    const phase = (time * 0.45 + redialPulse) % 4;
+    // Simulate V.90 handshake bands: dual-tone dial -> 2100Hz answer -> V.8bis comb -> QAM broadband hiss
+    const p1 = Math.exp(-Math.pow((colNorm - 0.16) * 14, 2)) * (0.65 + 0.35 * Math.sin(time * 5));
+    const p2 = Math.exp(-Math.pow((colNorm - 0.42 - (mx - 0.5) * 0.18) * 11, 2)) * (0.8 + 0.2 * Math.cos(time * 7));
+    const p3 = Math.exp(-Math.pow((colNorm - 0.72) * 9, 2)) * (0.55 + 0.45 * Math.sin(time * 3.5 + colNorm * 12));
+    const comb = 0.28 * Math.pow(Math.abs(Math.sin(colNorm * 28 + time * 2.1)), 3);
+    const carrier = 0.18 + 0.16 * Math.sin(colNorm * 9 + phase * 3.14);
+    const cursorBoost = Math.exp(-Math.pow((colNorm - mx) * 10, 2)) * 0.42;
+    return Math.min(1, p1 + p2 + p3 + comb + carrier + cursorBoost);
+  }
+
+  function pushRow(time){
+    const row = new Float32Array(COLS);
+    for(let i = 0; i < COLS; i++) row[i] = sampleSpectrum(time, i / (COLS - 1));
+    history.unshift(row);
+    if(history.length > ROWS) history.pop();
+  }
+  for(let k = ROWS; k >= 0; k--) pushRow(t - k * 0.08);
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { redialPulse += 1.7; });
+
+  let frameCount = 0;
+  function render(){
+    if(!reduced){
+      t += 0.022;
+      frameCount++;
+      if(frameCount % 3 === 0) pushRow(t);
+    }
+    ctx.fillStyle = '#050911';
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.max(54, W * 0.09);
+    const boxW = W - padX * 2;
+    const topY = H * 0.14;
+    const specH = H * 0.34;
+    const cellW = boxW / COLS;
+    const cellH = specH / ROWS;
+
+    // Spectrogram frame & frequency scale ticks
+    ctx.strokeStyle = 'rgba(34,211,238,0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padX - 6, topY - 6, boxW + 12, specH + 12);
+
+    ctx.font = '600 10px JetBrains Mono, monospace';
+    ctx.fillStyle = 'rgba(147,180,212,0.75)';
+    ['300 HZ', '1200 HZ', '2100 HZ', '3400 HZ', '4000 HZ'].forEach((lbl, idx) => {
+      const lx = padX + (idx / 4) * boxW;
+      ctx.fillText(lbl, lx - (idx === 4 ? 44 : 0), topY - 14);
+    });
+
+    // Waterfall spectrogram cells
+    for(let r = 0; r < history.length; r++){
+      const row = history[r];
+      const y = topY + r * cellH;
+      const ageFade = 1 - (r / ROWS) * 0.55;
+      for(let c = 0; c < COLS; c++){
+        const v = row[c];
+        if(v < 0.14) continue;
+        let col;
+        if(v > 0.78) col = 'rgba(245,158,11,' + (v * ageFade).toFixed(2) + ')';
+        else if(v > 0.48) col = 'rgba(52,211,153,' + (v * ageFade * 0.92).toFixed(2) + ')';
+        else col = 'rgba(34,211,238,' + (v * ageFade * 0.78).toFixed(2) + ')';
+        ctx.fillStyle = col;
+        ctx.fillRect(padX + c * cellW + 1, y + 1, Math.max(2, cellW - 2), Math.max(2, cellH - 2));
+      }
+    }
+
+    // Frequency probe vertical cursor line
+    const probeX = padX + mx * boxW;
+    ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(probeX, topY - 6); ctx.lineTo(probeX, topY + specH + 6); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Lower live dual-channel QAM modulation oscilloscope
+    const waveY = topY + specH + H * 0.11;
+    const waveAmp = H * 0.068;
+    ctx.strokeStyle = 'rgba(34,211,238,0.14)';
+    ctx.beginPath(); ctx.moveTo(padX, waveY); ctx.lineTo(padX + boxW, waveY); ctx.stroke();
+
+    const drawWave = (color, freq, shift, ampScale, lw) => {
+      ctx.beginPath();
+      for(let i = 0; i <= 180; i++){
+        const u = i / 180;
+        const x = padX + u * boxW;
+        const env = Math.sin(u * Math.PI);
+        const mod = Math.sin(u * freq + t * 5.2 + shift) * Math.cos(u * 11 - t * 2.4 + mx * 6);
+        const y = waveY + mod * waveAmp * ampScale * (0.35 + 0.65 * env);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    };
+    drawWave('rgba(52,211,153,0.45)', 36, 1.2, 0.72, 1.4);
+    drawWave('#22D3EE', 54, 0, 1.0, 2.2);
+
+    // Baud rate progression pills along oscilloscope baseline
+    const bauds = ['300 BPS', '9600 BPS', '14.4K', '28.8K', '56.6K LOCK'];
+    const activeIdx = Math.floor((t * 0.6 + redialPulse) % bauds.length);
+    bauds.forEach((b, i) => {
+      const bx = padX + (i / (bauds.length - 1)) * (boxW - 76);
+      const by = waveY + waveAmp + 22;
+      ctx.fillStyle = i === activeIdx ? '#F59E0B' : 'rgba(147,180,212,0.52)';
+      ctx.fillText(b, bx, by);
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Archipelago Beacon Chart · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #07131E;
+      --surface: #0F2233;
+      --ink: #F1F7FC;
+      --ink-muted: #8FB0C9;
+      --accent: #FBBF24;
+      --border: rgba(251,191,36,0.28);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,18,30,0.68);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.84);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Archipelago Beacon Chart"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>SOUNDINGS // SECTORS</div>
+    <div class="nav-meta"><span>5 LIGHTHOUSES</span><span>BATHYMETRY</span><span>SAFE CHANNEL</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">FOGHORN SWEEP</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ BATHYMETRIC ARCHIPELAGO & LIGHTHOUSE BEAMS ]</div>
+    <h1 class="headline">BEACONS</h1>
+  </main>
+  <script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.44, t = 14, fogPulse = 0;
+
+  const BEACONS = [
+    { x: 0.22, y: 0.30, speed: 0.55, phase: 0.2, col: 'rgba(251,191,36,', hex: '#FBBF24', name: 'NORDKAP' },
+    { x: 0.48, y: 0.24, speed: -0.44, phase: 1.8, col: 'rgba(241,247,252,', hex: '#F1F7FC', name: 'SKERRY' },
+    { x: 0.78, y: 0.32, speed: 0.62, phase: 3.1, col: 'rgba(52,211,153,', hex: '#34D399', name: 'KRONBORG' },
+    { x: 0.30, y: 0.66, speed: -0.50, phase: 4.5, col: 'rgba(248,113,113,', hex: '#F87171', name: 'VESTER' },
+    { x: 0.68, y: 0.64, speed: 0.48, phase: 2.3, col: 'rgba(251,191,36,', hex: '#FBBF24', name: 'OSTER' }
+  ];
+  const BUOYS = [
+    [0.14,0.48],[0.36,0.44],[0.54,0.46],[0.70,0.48],[0.86,0.50]
+  ];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { fogPulse = 1.0; });
+
+  function drawIsland(cx, cy, r, seed){
+    // Concentric bathymetric shoal depth rings
+    for(let ring = 3; ring >= 1; ring--){
+      ctx.beginPath();
+      for(let i = 0; i <= 32; i++){
+        const a = (i / 32) * Math.PI * 2;
+        const wob = 1 + Math.sin(a * 3 + seed) * 0.18 + Math.cos(a * 5 - seed) * 0.10;
+        const rad = r * (0.65 + ring * 0.35) * wob;
+        const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad * 0.78;
+        if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = ring === 1 ? '#122A3D' : 'rgba(18,46,68,0.34)';
+      ctx.fill();
+      ctx.strokeStyle = ring === 1 ? 'rgba(143,176,201,0.45)' : 'rgba(56,189,248,0.16)';
+      ctx.lineWidth = ring === 1 ? 1.4 : 0.9;
+      ctx.stroke();
+    }
+  }
+
+  function render(){
+    if(!reduced){
+      t += 0.018;
+      if(fogPulse > 0) fogPulse = Math.max(0, fogPulse - 0.015);
+    }
+
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 40, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#0C2133');
+    bg.addColorStop(0.62, '#07131E');
+    bg.addColorStop(1, '#040A12');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.max(54, W * 0.06);
+    const topY = 82, botY = H - 178;
+    const mapW = W - padX * 2, mapH = botY - topY;
+
+    // Nautical sounding grid
+    ctx.strokeStyle = 'rgba(143,176,201,0.08)';
+    ctx.lineWidth = 1;
+    for(let x = padX; x <= W - padX; x += 64){
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, botY); ctx.stroke();
+    }
+    for(let y = topY; y <= botY; y += 64){
+      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke();
+    }
+
+    // Archipelago islands with bathymetric rings
+    BEACONS.forEach((b, idx) => {
+      drawIsland(padX + b.x * mapW, topY + b.y * mapH, 34 + (idx % 3) * 10, idx * 2.1);
+    });
+
+    // Recommended dashed safe navigation fairway
+    ctx.strokeStyle = 'rgba(52,211,153,0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    BUOYS.forEach(([ux, uy], i) => {
+      const px = padX + ux * mapW, py = topY + uy * mapH;
+      if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Sweeping volumetric lighthouse beams
+    const beamLen = Math.min(W, H) * (0.36 + fogPulse * 0.14);
+    ctx.font = '600 9.5px monospace';
+    ctx.textAlign = 'center';
+    BEACONS.forEach((b, idx) => {
+      const bx = padX + b.x * mapW, by = topY + b.y * mapH;
+      const a = t * b.speed + b.phase + (mx - 0.5) * 0.45;
+      const spread = 0.24 + fogPulse * 0.10;
+
+      const grad = ctx.createRadialGradient(bx, by, 4, bx, by, beamLen);
+      grad.addColorStop(0, b.col + (0.42 + fogPulse * 0.25).toFixed(2) + ')');
+      grad.addColorStop(0.55, b.col + '0.14)');
+      grad.addColorStop(1, b.col + '0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.arc(bx, by, beamLen, a - spread, a + spread);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lighthouse lamp tower dot & label
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = b.hex; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx, by, 8.5, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#8FB0C9';
+      ctx.fillText(b.name, bx, by + 22);
+    });
+
+    // Channel buoys illuminating when pointer vessel nears
+    const vx = mx * W, vy = my * H;
+    BUOYS.forEach(([ux, uy], i) => {
+      const px = padX + ux * mapW, py = topY + uy * mapH;
+      const near = Math.max(0, 1 - Math.hypot(px - vx, py - vy) / 180);
+      const blink = 0.45 + 0.55 * Math.sin(t * 3 + i * 1.4);
+      ctx.fillStyle = 'rgba(52,211,153,' + Math.min(1, 0.35 + blink * 0.45 + near * 0.4).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(px, py, 3.5 + near * 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

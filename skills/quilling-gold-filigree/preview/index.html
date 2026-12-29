@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quilling Gold Filigree · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #0D0A09;
+      --surface: #1A1412;
+      --ink: #FEFCE8;
+      --ink-muted: #C8B9A6;
+      --accent: #F59E0B;
+      --border: rgba(245,158,11,0.32);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(12,10,8,0.58);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.7);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Quilling Gold Filigree"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>QUILLING // 24K</div>
+    <div class="nav-meta"><span>24K QUILLING</span><span>RELIEF COILS</span><span>SPECULAR</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">COIL BLOOM</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ GILDED PAPER FILIGREE RELIEF COILS ]</div>
+    <h1 class="headline">FILIGREE</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 0.6, mx = 0.55, my = 0.4, bloom = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { bloom = 1.0; });
+
+  function drawSpiralCoil(cx, cy, maxR, turns, goldGrad){
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Soft raised paper strip shadow
+    ctx.beginPath();
+    for(let i = 0; i <= 60; i++){
+      const u = i / 60;
+      const a = u * turns * Math.PI * 2;
+      const r = u * maxR;
+      const x = Math.cos(a) * r + 2.5, y = Math.sin(a) * r + 3.5;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.58)';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Metallic gilded paper edge
+    ctx.beginPath();
+    for(let i = 0; i <= 60; i++){
+      const u = i / 60;
+      const a = u * turns * Math.PI * 2;
+      const r = u * maxR;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced) t += 0.012;
+    bloom *= 0.94;
+    ctx.fillStyle = '#0D0A09';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.40;
+    const R = Math.min(W, H) * 0.30;
+    const lx = (mx - 0.5) * R * 1.4;
+    const ly = (my - 0.5) * R * 1.4;
+
+    // Animated directional 24K gold metallic gradient sweeping across paper edges
+    const gold = ctx.createLinearGradient(cx - R + lx, cy - R + ly, cx + R + lx, cy + R + ly);
+    gold.addColorStop(0, '#92400E');
+    gold.addColorStop(0.32, '#FDE68A');
+    gold.addColorStop(0.52, '#F59E0B');
+    gold.addColorStop(0.75, '#FEF3C7');
+    gold.addColorStop(1, '#78350F');
+
+    // Subtle crimson-gold glow pool behind quilling medallion
+    const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, R * 1.25);
+    glow.addColorStop(0, 'rgba(245,158,11,0.16)');
+    glow.addColorStop(0.6, 'rgba(220,38,38,0.06)');
+    glow.addColorStop(1, 'rgba(13,10,9,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.06);
+
+    const petals = 12;
+    const breathe = 1 + Math.sin(t * 1.5) * 0.025 + bloom * 0.08;
+
+    // Outer 12 teardrop filigree loops + paired scroll coils
+    for(let i = 0; i < petals; i++){
+      ctx.save();
+      ctx.rotate((i / petals) * Math.PI * 2);
+
+      // Teardrop folded paper loop
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.30);
+      ctx.bezierCurveTo(R * 0.20, -R * 0.52 * breathe, R * 0.16, -R * 0.88 * breathe, 0, -R * 0.96 * breathe);
+      ctx.bezierCurveTo(-R * 0.16, -R * 0.88 * breathe, -R * 0.20, -R * 0.52 * breathe, 0, -R * 0.30);
+      ctx.closePath();
+      ctx.strokeStyle = gold; ctx.lineWidth = 2.6; ctx.stroke();
+
+      // Inner nested teardrop paper strip
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.38);
+      ctx.bezierCurveTo(R * 0.12, -R * 0.56 * breathe, R * 0.09, -R * 0.78 * breathe, 0, -R * 0.84 * breathe);
+      ctx.bezierCurveTo(-R * 0.09, -R * 0.78 * breathe, -R * 0.12, -R * 0.56 * breathe, 0, -R * 0.38);
+      ctx.closePath();
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(220,38,38,0.82)' : gold;
+      ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Spiral quilled coil tucked inside each petal
+      drawSpiralCoil(0, -R * 0.62 * breathe, R * 0.105, 3.2, gold);
+
+      // Rim paired bead coils between petals
+      ctx.rotate(Math.PI / petals);
+      drawSpiralCoil(0, -R * 0.84 * breathe, R * 0.075, 2.6, gold);
+
+      ctx.restore();
+    }
+
+    // Center tight spiral medallion coil
+    drawSpiralCoil(0, 0, R * 0.24 * breathe, 5.2, gold);
+
+    // Outer filigree border ring
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.02 * breathe, 0, Math.PI * 2);
+    ctx.strokeStyle = gold; ctx.lineWidth = 2.2; ctx.stroke();
+
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lorenz Butterfly Neon · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #060711;
+    --surface: #101326;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #9EAAC4;
+    --accent: #22D3EE;
+    --border-subtle: rgba(34,211,238,0.24);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>CHAOS // 63</div>
+            <div class="nav-links"><span>PHASE</span><span>ODE</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">SWITCH ODE ✦</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ LORENZ STRANGE ATTRACTOR ]</div>
+            <h1 class="hero-title">BUTTERFLY</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">2,400 PHASE SEGMENTS &nbsp; 3D CHAOS</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, mode = 0, mx = 0.25, my = 0.12, rot = 0.55;
+          window.addEventListener('pointermove', e => {
+            mx = (e.clientX / W - 0.5) * 2.2;
+            my = (e.clientY / H - 0.5) * 1.4;
+          });
+          let pts = [];
+          function buildAttractor() {
+            pts = [];
+            if (mode === 0) {
+              let x = 0.1, y = 0, z = 0;
+              const dt = 0.0065, sig = 10, rho = 28, beta = 8 / 3;
+              for (let i = 0; i < 2400; i++) {
+                const dx = sig * (y - x), dy = x * (rho - z) - y, dz = x * y - beta * z;
+                x += dx * dt; y += dy * dt; z += dz * dt;
+                pts.push([x * 13, (z - 25) * 13, y * 13]);
+              }
+            } else {
+              let x = 0.1, y = 0.2, z = -0.1;
+              const dt = 0.06, b = 0.19;
+              for (let i = 0; i < 2400; i++) {
+                const dx = Math.sin(y) - b * x, dy = Math.sin(z) - b * y, dz = Math.sin(x) - b * z;
+                x += dx * dt; y += dy * dt; z += dz * dt;
+                pts.push([x * 78, y * 78, z * 78]);
+              }
+            }
+          }
+          buildAttractor();
+          document.getElementById('modeBtn').addEventListener('click', () => { mode = (mode + 1) % 2; buildAttractor(); });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          const cols = ['#22D3EE', '#F472B6', '#A855F7'];
+          function draw() {
+            ctx.fillStyle = '#060711';
+            ctx.fillRect(0, 0, W, H);
+            rot += reduced ? 0 : 0.006;
+            const ay = rot + mx, ax = 0.35 + my;
+            const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+            const scale = Math.min(W, H) / 760;
+            let px0 = 0, py0 = 0;
+            for (let i = 0; i < pts.length; i++) {
+              const [x, y, z] = pts[i];
+              const x1 = x * cy - z * sy;
+              const z1 = x * sy + z * cy;
+              const y2 = y * cx - z1 * sx;
+              const z2 = y * sx + z1 * cx;
+              const fov = 780 / (780 + z2);
+              const sx2 = W * 0.5 + x1 * fov * scale;
+              const sy2 = H * 0.52 + y2 * fov * scale;
+              if (i > 0) {
+                ctx.beginPath();
+                ctx.moveTo(px0, py0);
+                ctx.lineTo(sx2, sy2);
+                ctx.strokeStyle = cols[Math.floor((i / pts.length) * 3) % 3];
+                ctx.globalAlpha = Math.max(0.18, Math.min(0.95, (fov - 0.55) * 1.4));
+                ctx.lineWidth = Math.max(0.9, fov * 2.1);
+                ctx.stroke();
+              }
+              px0 = sx2; py0 = sy2;
+            }
+            ctx.globalAlpha = 1;
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

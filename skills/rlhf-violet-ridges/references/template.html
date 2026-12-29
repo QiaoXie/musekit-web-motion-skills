@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RLHF Violet Ridges · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #070412;
+    --surface: #150B33;
+    --ink-primary: #FAF5FF;
+    --ink-secondary: #C4B5FD;
+    --accent: #A855F7;
+    --border: rgba(168,85,247,0.32);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>RLHF // PPO</span></div>
+  <div class="hud-links mono"><span>POLICY</span><span>REWARD PEAK</span><span>3D RIDGES</span></div>
+  <button class="hud-btn mono" id="actionBtn">RESAMPLE</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ REWARD LANDSCAPE GRADIENT ]</div>
+  <h1 class="hero-title">GRADIENT</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.5, peakX = 0.5, peakZ = 0.45;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const agents = Array.from({length: 16}, (_, i) => ({
+    x: (i / 15) * 0.8 + 0.1,
+    z: 0.15 + ((i * 37) % 100) / 140,
+    vx: 0, vz: 0
+  }));
+
+  function resample(){
+    agents.forEach((a, i) => {
+      a.x = 0.08 + ((i * 29 + Math.floor(t * 10)) % 84) / 100;
+      a.z = 0.08 + ((i * 53 + 17) % 82) / 100;
+    });
+  }
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => {
+    peakX = Math.max(0.2, Math.min(0.8, e.clientX / W));
+    peakZ = Math.max(0.2, Math.min(0.75, e.clientY / H));
+  });
+  document.getElementById('actionBtn').addEventListener('click', resample);
+
+  function rewardH(x, z){
+    const d1 = Math.hypot(x - peakX, (z - peakZ) * 1.2);
+    const d2 = Math.hypot(x - (1 - peakX), (z - 0.55) * 1.3);
+    return Math.exp(-d1 * d1 * 18) * 185 + Math.exp(-d2 * d2 * 22) * 75 + Math.sin(x * 12 + t) * Math.cos(z * 9 - t * 0.7) * 12;
+  }
+
+  function project(x, z, h){
+    const depth = 0.55 + z * 0.85;
+    const px = W * 0.5 + (x - 0.5) * W * 1.05 * depth;
+    const py = H * 0.28 + z * H * 0.42 - h * depth * 0.9;
+    return [px, py];
+  }
+
+  function render(){
+    if(!reduced) t += 0.02;
+    ctx.fillStyle = '#070412';
+    ctx.fillRect(0, 0, W, H);
+
+    // 36 luminous 3D ridge slices
+    const rows = 36, cols = 64;
+    for(let r = 0; r < rows; r++){
+      const z = r / (rows - 1);
+      ctx.beginPath();
+      for(let c = 0; c <= cols; c++){
+        const x = c / cols;
+        const h = rewardH(x, z);
+        const [px, py] = project(x, z, h);
+        if(c === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      const alpha = 0.15 + z * 0.65;
+      ctx.strokeStyle = r % 4 === 0 ? `rgba(56,189,248,${alpha})` : `rgba(168,85,247,${alpha * 0.85})`;
+      ctx.lineWidth = r % 4 === 0 ? 1.8 : 1.1;
+      ctx.stroke();
+    }
+
+    // Policy agent orbs climbing the reward gradient
+    agents.forEach(a => {
+      if(!reduced){
+        const dx = (peakX - a.x) * 0.022 + Math.sin(t * 2 + a.z * 9) * 0.002;
+        const dz = (peakZ - a.z) * 0.022;
+        a.x += dx; a.z += dz;
+        if(Math.hypot(peakX - a.x, peakZ - a.z) < 0.03){
+          a.x = 0.1 + Math.random() * 0.8;
+          a.z = 0.1 + Math.random() * 0.8;
+        }
+      }
+      const h = rewardH(a.x, a.z);
+      const [px, py] = project(a.x, a.z, h + 10);
+      ctx.beginPath();
+      ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Global Reward Peak beacon
+    const peakH = rewardH(peakX, peakZ);
+    const [bx, by] = project(peakX, peakZ, peakH);
+    const beam = ctx.createLinearGradient(bx, by, bx, by - 140);
+    beam.addColorStop(0, 'rgba(56,189,248,0.85)');
+    beam.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.strokeStyle = beam;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 140); ctx.stroke();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

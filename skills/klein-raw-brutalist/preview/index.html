@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Klein Raw Brutalist · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #0022FF;
+    --surface: #FFFFFF;
+    --ink: #FFFFFF;
+    --ink-2: #DBE4FF;
+    --accent: #111111;
+    --border: #111111;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas#stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 28px 36px;
+  }
+  .hud-top, .hud-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hud-brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-nav { display: flex; gap: 24px; color: var(--ink-2); pointer-events: auto; }
+  .hud-nav a { color: inherit; text-decoration: none; transition: color 0.2s; }
+  .hud-nav a:hover { color: var(--ink); }
+  .hud-pill {
+    pointer-events: auto;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    backdrop-filter: blur(8px); color: var(--ink); font-size: 11px; letter-spacing: 0.1em;
+    cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+  }
+  .hud-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .hud-coords { color: var(--ink-2); display: flex; gap: 20px; align-items: center; }
+  .hud-hint { color: var(--ink-2); max-width: 440px; text-align: right; letter-spacing: 0.04em; text-transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .hud-dot { box-shadow: none; }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  
+  .poster-stage {
+    position: fixed; inset: 0; overflow: hidden; z-index: 4;
+  }
+  .poster-card {
+    position: absolute; background: var(--surface); color: #0A0A0A;
+    border: 3px solid var(--border);
+    box-shadow: 10px 10px 0 rgba(0,0,0,0.88);
+    cursor: grab; transition: box-shadow 0.16s ease;
+    pointer-events: auto;
+  }
+  .poster-card:active { cursor: grabbing; box-shadow: 16px 16px 0 rgba(0,0,0,0.92); }
+  .poster-big {
+    font-size: clamp(74px, 11vw, 152px); font-weight: 900;
+    letter-spacing: -0.06em; line-height: 0.84; padding: 14px 20px;
+    border-bottom: 3px solid var(--border);
+  }
+  .poster-body {
+    padding: 18px 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 18px;
+  }
+  .poster-meta {
+    font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.6;
+    color: #454545;
+  }
+  .poster-meta strong { color: #0A0A0A; display: block; font-size: 13px; }
+  .poster-art {
+    width: 140px; height: 92px; border: 2px solid var(--border);
+    background: repeating-linear-gradient(-45deg, #0A0A0A, #0A0A0A 6px, #FFFFFF 6px, #FFFFFF 14px);
+    flex-shrink: 0;
+  }
+  .poster-art.alt {
+    background: radial-gradient(circle at 30% 30%, #111111, #0A0A0A 70%);
+  }
+  .poster-art.grid {
+    background-image: linear-gradient(#0A0A0A 2px, transparent 2px), linear-gradient(90deg, #0A0A0A 2px, transparent 2px);
+    background-size: 18px 18px;
+  }
+  .hud-top, .hud-bottom { font-weight: 700; }
+  .hud-pill {
+    background: var(--surface); color: #0A0A0A;
+    border: 2px solid var(--border); box-shadow: 4px 4px 0 rgba(0,0,0,0.85);
+    border-radius: 0;
+  }
+  
+</style>
+</head>
+<body>
+<div class="poster-stage" id="posterStage">
+  <article class="poster-card" style="left:6%; top:11%; width:540px; z-index:2;">
+    <div class="poster-big">RAW</div>
+    <div class="poster-body">
+      <div class="poster-meta"><strong>ARCHIVE 01 / DRAG ME</strong>DRAGGABLE BRUTALIST POSTER STACK<br/>PURE BRUTALIST MOTION</div>
+      <div class="poster-art"></div>
+    </div>
+  </article>
+
+  <article class="poster-card" style="left:36%; top:24%; width:620px; z-index:4;">
+    <div class="poster-big">RAW</div>
+    <div class="poster-body">
+      <div class="poster-meta"><strong>RAW // ISSUE 09 · FEATURED</strong><br/>CLICK OR DRAG TO REORDER STACK</div>
+      <div class="poster-art alt"></div>
+    </div>
+  </article>
+
+  <article class="poster-card" style="left:11%; top:55%; width:480px; z-index:3;">
+    <div class="poster-big">2026</div>
+    <div class="poster-body">
+      <div class="poster-meta"><strong>MANIFESTO EDITION</strong>NO SAAS TEMPLATES · ZERO GRADIENTS<br/>100% ORIGINAL INTERACTIVE POSTER</div>
+      <div class="poster-art grid"></div>
+    </div>
+  </article>
+</div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="hud-brand"><span class="hud-dot"></span><span>RAW // ISSUE 09</span></div>
+    <nav class="hud-nav"><a href="#issues">ISSUES</a><a href="#manifesto">MANIFESTO</a><a href="#shop">PRINT</a></nav>
+    <button class="hud-pill" type="button" id="shuffleBtn">SHUFFLE STACK ↻</button>
+  </div>
+  <div class="hud-bottom">
+    <div class="hud-coords"><span>DRAGGABLE POSTERS</span><span>Z-INDEX LIVE</span></div>
+  </div>
+</div>
+<script>
+(function(){
+  const cards = Array.from(document.querySelectorAll('.poster-card'));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let topZ = 10;
+  let t = 0;
+  let lastShuffle = 0;
+  const states = cards.map((card) => ({
+    card,
+    dragging: false,
+    sx: 0, sy: 0, ox: 0, oy: 0,
+    baseLeft: 0, baseTop: 0,
+    targetLeft: 0, targetTop: 0
+  }));
+
+  function captureBases() {
+    states.forEach((s) => {
+      s.baseLeft = s.targetLeft = s.card.offsetLeft;
+      s.baseTop = s.targetTop = s.card.offsetTop;
+    });
+  }
+  captureBases();
+
+  function shuffleTargets() {
+    states.forEach((s, i) => {
+      const maxL = Math.max(28, innerWidth - s.card.offsetWidth - 28);
+      const maxT = Math.max(78, innerHeight - s.card.offsetHeight - 64);
+      s.targetLeft = 28 + Math.random() * Math.max(12, maxL - 28);
+      s.targetTop = 78 + Math.random() * Math.max(12, maxT - 78);
+      s.card.style.zIndex = ++topZ + i;
+    });
+  }
+
+  states.forEach((s) => {
+    s.card.addEventListener('pointerdown', (e) => {
+      s.dragging = true;
+      topZ += 1;
+      s.card.style.zIndex = topZ;
+      s.sx = e.clientX; s.sy = e.clientY;
+      s.ox = s.card.offsetLeft; s.oy = s.card.offsetTop;
+      s.card.setPointerCapture(e.pointerId);
+    });
+    s.card.addEventListener('pointermove', (e) => {
+      if (!s.dragging) return;
+      const dx = e.clientX - s.sx;
+      const dy = e.clientY - s.sy;
+      s.card.style.left = (s.ox + dx) + 'px';
+      s.card.style.top = (s.oy + dy) + 'px';
+      s.card.style.transform = 'rotate(' + Math.max(-5, Math.min(5, dx * 0.03)) + 'deg)';
+    });
+    const endDrag = () => {
+      if (!s.dragging) return;
+      s.dragging = false;
+      s.baseLeft = s.targetLeft = s.card.offsetLeft;
+      s.baseTop = s.targetTop = s.card.offsetTop;
+    };
+    s.card.addEventListener('pointerup', endDrag);
+    s.card.addEventListener('pointercancel', endDrag);
+  });
+
+  document.getElementById('shuffleBtn').addEventListener('click', shuffleTargets);
+
+  function tick() {
+    t += 0.02;
+    if (t - lastShuffle > 4.4) {
+      shuffleTargets();
+      lastShuffle = t;
+    }
+    states.forEach((s, i) => {
+      if (s.dragging) return;
+      s.baseLeft += (s.targetLeft - s.baseLeft) * 0.055;
+      s.baseTop += (s.targetTop - s.baseTop) * 0.055;
+      const bobX = Math.sin(t * 1.18 + i * 1.85) * 28;
+      const bobY = Math.cos(t * 0.96 + i * 1.4) * 20;
+      const rot = Math.sin(t * 0.88 + i * 1.15) * 3.1;
+      s.card.style.left = (s.baseLeft + bobX) + 'px';
+      s.card.style.top = (s.baseTop + bobY) + 'px';
+      s.card.style.transform = 'rotate(' + rot.toFixed(2) + 'deg)';
+    });
+    if (!reduced) requestAnimationFrame(tick);
+  }
+  if (!reduced) tick();
+})();
+</script>
+
+
+</body>
+</html>

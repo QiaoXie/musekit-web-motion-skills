@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brass Chladni Sand · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #090806;
+    --surface: #17140E;
+    --ink-primary: #FEF9EE;
+    --ink-secondary: #C2B49C;
+    --accent: #F59E0B;
+    --border-subtle: rgba(245,158,11,0.28);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>CHLADNI // HZ</div>
+            <div class="nav-links"><span>CHLADNI</span><span>HZ</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">SHIFT MODE (n,m)</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ ACOUSTIC STANDING WAVE SAND ]</div>
+            <h1 class="hero-title" style="background:rgba(8,8,12,0.58);padding:6px 26px;border:1px solid rgba(245,158,11,0.28);">CHLADNI</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">2,800 RESONANT GRAINS &nbsp; STANDING WAVES</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight;
+          const modes = [[3, 5], [2, 7], [4, 7], [5, 8], [3, 8]];
+          let mIdx = 0;
+          document.getElementById('modeBtn').addEventListener('click', () => { mIdx = (mIdx + 1) % modes.length; });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          const N = 2800;
+          const hash = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+          const grains = Array.from({ length: N }, (_, i) => ({ x: hash(i * 2.1 + 1), y: hash(i * 3.7 + 7) }));
+          function chladni(x, y, n, m) {
+            return Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) - Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y);
+          }
+          function stepGrains(iter) {
+            const [n, m] = modes[mIdx];
+            for (let k = 0; k < iter; k++) {
+              for (const g of grains) {
+                const v = Math.abs(chladni(g.x, g.y, n, m));
+                if (v > 0.03) {
+                  const amp = v * 0.032;
+                  g.x = Math.max(0.01, Math.min(0.99, g.x + (Math.random() - 0.5) * amp));
+                  g.y = Math.max(0.01, Math.min(0.99, g.y + (Math.random() - 0.5) * amp));
+                }
+              }
+            }
+          }
+          // Pre-warm 65 steps so initial cover shows crisp Chladni nodal patterns immediately
+          stepGrains(65);
+          function draw() {
+            ctx.fillStyle = '#090806';
+            ctx.fillRect(0, 0, W, H);
+            const size = Math.min(W * 0.82, H * 0.84);
+            const ox = (W - size) * 0.5, oy = (H - size) * 0.5;
+            ctx.strokeStyle = 'rgba(245,158,11,0.28)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ox, oy, size, size);
+            for (let i = 0; i < N; i++) {
+              const g = grains[i];
+              ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : '#F59E0B';
+              ctx.globalAlpha = 0.82;
+              ctx.fillRect(ox + g.x * size, oy + g.y * size, 2.2, 2.2);
+            }
+            ctx.globalAlpha = 1;
+            if (!reduced) { stepGrains(2); requestAnimationFrame(draw); }
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

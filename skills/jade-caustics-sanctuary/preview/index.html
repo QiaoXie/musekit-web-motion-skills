@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jade Caustics Sanctuary · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #163532;
+    --surface: #1F4944;
+    --ink: #F0FDFA;
+    --ink-2: #B2DFDB;
+    --accent: #5EEAD4;
+    --border: rgba(240, 253, 250, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas#stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 28px 36px;
+  }
+  .hud-top, .hud-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hud-brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-nav { display: flex; gap: 24px; color: var(--ink-2); pointer-events: auto; }
+  .hud-nav a { color: inherit; text-decoration: none; transition: color 0.2s; }
+  .hud-nav a:hover { color: var(--ink); }
+  .hud-pill {
+    pointer-events: auto;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    backdrop-filter: blur(8px); color: var(--ink); font-size: 11px; letter-spacing: 0.1em;
+    cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+  }
+  .hud-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .hud-coords { color: var(--ink-2); display: flex; gap: 20px; align-items: center; }
+  .hud-hint { color: var(--ink-2); max-width: 440px; text-align: right; letter-spacing: 0.04em; text-transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .hud-dot { box-shadow: none; }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  
+  .gesture-ring {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 248px; height: 248px; border-radius: 50%; z-index: 8; pointer-events: none;
+    border: 2px solid color-mix(in srgb, var(--ink) 28%, transparent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .gesture-ring::before {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 3px solid transparent; border-top-color: var(--ink); border-right-color: var(--accent);
+    animation: spinRing 9s linear infinite;
+  }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  .gesture-title {
+    font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+    letter-spacing: 0.24em; color: var(--ink); font-weight: 600;
+  }
+  .gesture-sub {
+    margin-top: 8px; font-size: 11px; color: var(--ink-2); letter-spacing: 0.08em;
+  }
+  
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="gesture-ring">
+  <div class="gesture-title">DRAW A ZERO</div>
+  <div class="gesture-sub">MOVE OR CLICK WATER</div>
+</div>
+<div class="hud">
+  <div class="hud-top">
+    <div class="hud-brand"><span class="hud-dot"></span><span>SUI / WATER</span></div>
+    <nav class="hud-nav"><a href="#sanctuary">SANCTUARY</a><a href="#sound">AMBIENT</a><a href="#notes">NOTES</a></nav>
+    <button class="hud-pill" type="button" id="rippleBtn">DROP RIPPLE</button>
+  </div>
+  <div class="hud-bottom">
+    <div class="hud-coords"><span>OPTICAL CAUSTICS & RIPPLE FIELD</span><span id="rippleCount">RIPPLES 3</span></div>
+  </div>
+</div>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w, h, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const ripples = [
+    { x: 0.5, y: 0.5, r: 40, alpha: 0.7 },
+    { x: 0.35, y: 0.42, r: 120, alpha: 0.45 },
+    { x: 0.68, y: 0.62, r: 85, alpha: 0.5 }
+  ];
+
+  function resize(){
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function addRipple(nx, ny){
+    ripples.push({ x: nx, y: ny, r: 8, alpha: 0.85 });
+    if (ripples.length > 12) ripples.shift();
+    const el = document.getElementById('rippleCount');
+    if (el) el.textContent = 'RIPPLES ' + ripples.length;
+  }
+  document.addEventListener('pointerdown', (e) => addRipple(e.clientX / w, e.clientY / h));
+  document.getElementById('rippleBtn').addEventListener('click', () => addRipple(0.3 + Math.random()*0.4, 0.3 + Math.random()*0.4));
+
+  let t = 1.6;
+  function draw(){
+    if (!reduced) t += 0.018;
+
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    bg.addColorStop(0, '#1F4944');
+    bg.addColorStop(1, '#0F2927');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    
+    ctx.lineWidth = 1.25;
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.strokeStyle = layer === 0 ? '#99F6E436' : (layer === 1 ? '#2DD4BF2C' : '#99F6E418');
+      const step = 46 + layer * 14;
+      for (let y = -step; y < h + step; y += step) {
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const wave =
+            Math.sin(x * 0.008 + t * (1 + layer * 0.35) + y * 0.01) * 24 +
+            Math.cos(x * 0.014 - t * 0.8 + layer * 2.1) * 16;
+          const py = y + wave;
+          if (x === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+        }
+        ctx.stroke();
+      }
+    }
+
+    
+    for (let i = 0; i < 18; i++) {
+      const bx = (0.1 + 0.8 * ((i * 0.37 + Math.sin(t * 0.25 + i) * 0.06 + 1) % 1)) * w;
+      const by = (0.12 + 0.76 * ((i * 0.29 + Math.cos(t * 0.2 + i * 1.4) * 0.06 + 1) % 1)) * h;
+      const br = 45 + (i % 5) * 28;
+      const g = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+      g.addColorStop(0, '#99F6E430');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    }
+
+    
+    for (const rp of ripples) {
+      if (!reduced) {
+        rp.r += 1.45;
+        rp.alpha *= 0.992;
+        if (rp.alpha < 0.04) { rp.r = 12; rp.alpha = 0.65; }
+      }
+      ctx.strokeStyle = '#99F6E4';
+      ctx.globalAlpha = rp.alpha * 0.55;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rp.x * w, rp.y * h, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    if (!reduced) requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+
+
+</body>
+</html>

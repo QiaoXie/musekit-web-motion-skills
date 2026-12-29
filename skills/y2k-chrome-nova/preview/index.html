@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Y2K Chrome Nova · MuseKit Digital Art</title>
+  <style>
+    :root {
+      --canvas: #0A0B14;
+      --surface: #141729;
+      --ink: #F8FAFC;
+      --ink-muted: #A5B4CC;
+      --accent: #A3E635;
+      --border: rgba(163,230,53,0.32);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(12,16,28,0.62);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.78);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Y2K Chrome Nova"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>Y2K // CHROME</div>
+    <div class="nav-meta"><span>LIQUID CHROME</span><span>ACID VECTOR</span><span>ORBITAL RINGS</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">NOVA PULSE</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ LIQUID SILVER STARBURST & ACID ORBITALS ]</div>
+    <h1 class="headline">MILLENNIUM</h1>
+  </main>
+<script>
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 0.8, mx = 0.5, my = 0.45, pulse = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => { pulse = 1.0; });
+
+  function drawStar(cx, cy, spikes, outerR, innerR, rot, strokeAcid){
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    for(let i = 0; i < spikes * 2; i++){
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if(i === 0) ctx.moveTo(x, y);
+      else ctx.quadraticCurveTo(0, 0, x, y);
+    }
+    ctx.closePath();
+
+    // Liquid chrome horizon gradient
+    const ch = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
+    ch.addColorStop(0, '#FFFFFF');
+    ch.addColorStop(0.28, '#93C5FD');
+    ch.addColorStop(0.48, '#1E293B');
+    ch.addColorStop(0.55, '#F8FAFC');
+    ch.addColorStop(0.78, '#38BDF8');
+    ch.addColorStop(1, '#E2E8F0');
+    ctx.fillStyle = ch;
+    ctx.fill();
+
+    ctx.strokeStyle = strokeAcid ? '#A3E635' : '#FFFFFF';
+    ctx.lineWidth = strokeAcid ? 2.4 : 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(){
+    if(!reduced) t += 0.018;
+    pulse *= 0.93;
+
+    ctx.fillStyle = '#0A0B14';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.41;
+    const R = Math.min(W, H) * 0.28;
+
+    // Cyber Y2K radial grid glow
+    const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, R * 1.8);
+    glow.addColorStop(0, 'rgba(56,189,248,0.22)');
+    glow.addColorStop(0.45, 'rgba(163,230,53,0.08)');
+    glow.addColorStop(1, 'rgba(10,11,20,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle Y2K crosshairs & coordinate ticks
+    ctx.strokeStyle = 'rgba(163,230,53,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - R * 1.8, cy); ctx.lineTo(cx + R * 1.8, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - R * 1.3); ctx.lineTo(cx, cy + R * 1.3); ctx.stroke();
+
+    // Three tilted chrome-and-acid orbital rings
+    const tiltX = (mx - 0.5) * 0.55;
+    const tiltY = (my - 0.5) * 0.45;
+    const rings = [
+      { rx: R * 1.45, ry: R * 0.42, rot: -0.35 + tiltX, col: '#A3E635', sp: 1.2 },
+      { rx: R * 1.28, ry: R * 0.36, rot: 0.42 - tiltY, col: '#38BDF8', sp: -1.5 },
+      { rx: R * 1.05, ry: R * 0.28, rot: 0.05 + tiltX * 0.6, col: '#E2E8F0', sp: 1.9 }
+    ];
+    for(const rg of rings){
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rg.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rg.rx * (1 + pulse * 0.08), rg.ry * (1 + pulse * 0.08), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = rg.col;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Orbiting chrome sphere bead
+      const ba = t * rg.sp;
+      const bx = Math.cos(ba) * rg.rx, by = Math.sin(ba) * rg.ry;
+      const bg = ctx.createRadialGradient(bx - 3, by - 3, 1, bx, by, 9);
+      bg.addColorStop(0, '#FFFFFF');
+      bg.addColorStop(0.5, rg.col);
+      bg.addColorStop(1, '#0F172A');
+      ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2);
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.restore();
+    }
+
+    // Hero liquid chrome 8-point starburst + nested acid-rimmed 4-point star
+    const scale = 1 + Math.sin(t * 2) * 0.04 + pulse * 0.16;
+    drawStar(cx, cy, 8, R * 0.88 * scale, R * 0.18 * scale, t * 0.25, true);
+    drawStar(cx, cy, 4, R * 0.55 * scale, R * 0.12 * scale, -t * 0.4, false);
+
+    // Flanking satellite Y2K chrome sparkles
+    drawStar(cx - R * 1.35, cy - R * 0.52, 4, 28, 6, t * 0.5, true);
+    drawStar(cx + R * 1.38, cy + R * 0.46, 4, 34, 7, -t * 0.45, false);
+    drawStar(cx + R * 1.15, cy - R * 0.62, 4, 18, 4, t * 0.7, true);
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();</script>
+</body>
+</html>

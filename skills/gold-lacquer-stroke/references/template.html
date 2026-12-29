@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gold Lacquer Stroke · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #090807;
+    --surface: #17140F;
+    --ink-primary: #FEF9EE;
+    --ink-secondary: #C2B49C;
+    --accent: #EAB308;
+    --border-subtle: rgba(234,179,8,0.28);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .full-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 36px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; letter-spacing: 0.14em; color: var(--ink-secondary); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.16em; pointer-events: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-secondary); }
+  .pill-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(10,10,14,0.68);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; letter-spacing: 0.14em; font-weight: 600;
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+          <canvas id="stage" class="full-canvas"></canvas>
+          <div class="hud-top">
+            <div class="brand"><span class="dot"></span>URUSHI</div>
+            <div class="nav-links"><span>BRUSH</span><span>INK</span><span>INFO</span></div>
+            <button class="pill-btn" id="modeBtn">NEW STROKE</button>
+          </div>
+          <div class="center-stage">
+            <div class="eyebrow">[ GOLD LACQUER BRUSH GESTURE ]</div>
+            <h1 class="hero-title">URUSHI</h1>
+          </div>
+          <div class="hud-bottom">
+            <div class="mono">FLYING-WHITE BRISTLES &nbsp; CALLIGRAPHY ENGINE</div>
+          </div>
+        
+<script>
+/* ENGINE:BEGIN */
+
+          const canvas = document.getElementById('stage');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = innerWidth, H = innerHeight, t = 2.4, seed = 1.0, mx = W * 0.5, my = H * 0.5;
+          window.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+          document.getElementById('modeBtn').addEventListener('click', () => { seed += 1.9; });
+          const resize = () => {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize(); window.addEventListener('resize', resize);
+          function drawCalligraphyStroke(phase, col, bristleCount, ampScale) {
+            const steps = 160;
+            for (let b = 0; b < bristleCount; b++) {
+              const bOff = (b - bristleCount * 0.5) * 3.4;
+              ctx.beginPath();
+              for (let i = 0; i <= steps; i++) {
+                const u = i / steps;
+                const a = u * Math.PI * 2.4 + phase + seed;
+                const x = W * (0.12 + u * 0.76) + Math.sin(a * 1.3 + b * 0.08) * 95 * ampScale + (mx - W * 0.5) * 0.12 * Math.sin(u * Math.PI);
+                const y = H * 0.5 + Math.cos(a * 1.1) * H * 0.26 * ampScale + Math.sin(a * 2.3) * 42 + bOff * Math.sin(u * Math.PI);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.strokeStyle = col;
+              ctx.globalAlpha = (b % 3 === 0 ? 0.78 : 0.36);
+              ctx.lineWidth = (b % 4 === 0 ? 3.2 : 1.4);
+              ctx.lineCap = 'round';
+              ctx.stroke();
+            }
+          }
+          function draw() {
+            ctx.fillStyle = '#090807';
+            ctx.fillRect(0, 0, W, H);
+            t += reduced ? 0 : 0.012;
+            drawCalligraphyStroke(t * 0.6, '#FDE68A', 9, 1.05);
+            drawCalligraphyStroke(-t * 0.45 + 1.8, '#EAB308', 12, 0.92);
+            // Vermilion / gold seal accent dot
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = '#DC2626';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(W * 0.78, H * 0.64, 26, 26);
+            ctx.fillStyle = '#DC2626';
+            ctx.fillRect(W * 0.78 + 5, H * 0.64 + 5, 16, 16);
+            ctx.globalAlpha = 1;
+            if (!reduced) requestAnimationFrame(draw);
+          }
+          draw();
+        
+/* ENGINE:END */
+</script>
+
+
+</body>
+</html>

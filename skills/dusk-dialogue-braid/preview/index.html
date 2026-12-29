@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dusk Dialogue Braid · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #100810;
+    --surface: #22101C;
+    --ink-primary: #FFF5FB;
+    --ink-secondary: #E0B8D0;
+    --accent: #FB7185;
+    --border: rgba(251,113,133,0.32);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hud-top, .hud-bottom {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .center-stage {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(54px, 8.8vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 18px; text-shadow: 0 10px 40px rgba(0,0,0,0.65);
+  }
+  .hero-sub { font-size: 15px; color: var(--ink-secondary); max-width: 560px; line-height: 1.6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+          canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+          .center-stage { justify-content: flex-end; padding-bottom: 72px; }
+          .hero-title { font-size: clamp(42px, 6vw, 78px); }
+          .hero-sub { padding: 8px 16px; border-radius: 999px; background: rgba(8,8,12,0.58); backdrop-filter: blur(8px); max-width: 620px; }
+  
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+          <header class="hud-top">
+            <div class="brand"><span class="dot"></span><span>TALK // BRAID</span></div>
+            <nav class="hud-links"><span>WARM</span><span>BRAID</span><span>COOL</span></nav>
+            <button class="hud-btn" id="modeBtn">SWAP</button>
+          </header>
+          <main class="center-stage">
+            <p class="eyebrow mono">[ TWO MINDS BECOMING ONE THREAD ]</p>
+            <h1 class="hero-title">SPEAK</h1>
+          </main>
+<script>
+
+          const canvas = document.getElementById('c');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let W = 0, H = 0, dpr = 1, mx = 0.56, my = 0.44;
+          function resize(){
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          window.addEventListener('resize', resize); resize();
+          window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  
+          let swap = 1;
+          document.getElementById('modeBtn').addEventListener('click', () => { swap *= -1; });
+          function draw(now){
+            const t = reduced ? 1.5 : now * 0.001;
+            ctx.fillStyle = '#100810'; ctx.fillRect(0, 0, W, H);
+            const cy = H * 0.42;
+            for(let i = 0; i < 90; i++){
+              const u = i / 89;
+              const x = W * 0.08 + u * W * 0.84;
+              const phase = t * 1.4 + u * 10;
+              const amp = 18 + Math.sin(u * Math.PI) * (46 + (my - 0.5) * 30);
+              const y1 = cy + Math.sin(phase) * amp * swap;
+              const y2 = cy + Math.sin(phase + Math.PI) * amp * swap;
+              const mix = Math.sin(u * Math.PI);
+              ctx.globalAlpha = 0.35 + mix * 0.5;
+              ctx.fillStyle = '#FB7185';
+              ctx.beginPath(); ctx.arc(x, y1, 2.4 + mix * 1.6, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#22D3EE';
+              ctx.beginPath(); ctx.arc(x, y2, 2.4 + mix * 1.6, 0, Math.PI * 2); ctx.fill();
+              if(mix > 0.72){
+                ctx.strokeStyle = '#FDE68A';
+                ctx.globalAlpha = 0.35;
+                ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1;
+            if(!reduced) requestAnimationFrame(draw);
+          }
+          draw(0);
+        
+</script>
+</body>
+</html>

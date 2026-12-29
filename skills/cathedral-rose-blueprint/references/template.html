@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cathedral Rose Blueprint · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #EFE6D2;
+      --surface: #F8F2E4;
+      --ink: #1E1712;
+      --ink-muted: #544334;
+      --accent: #8E2A23;
+      --border: rgba(30,23,18,0.18);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: Georgia, 'Times New Roman', serif;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,250,240,0.84);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(14px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-family: var(--font-serif);
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 700;
+      letter-spacing: 0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 2px 22px rgba(245,238,220,0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Cathedral Rose Blueprint"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>MASON // COMPASS</div>
+    <div class="nav-meta"><span>COMPASS ARCS</span><span>GOTHIC LANCETS</span><span>MASON DRAFT</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">CYCLE PETALS</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ GOTHIC ROSE TRACERY & COMPASS GEOMETRY ]</div>
+    <h1 class="headline">TRACERY</h1>
+  </main>
+  <script>
+/* ENGINE:BEGIN */
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.5, my = 0.44, t = 12, mode = 0;
+  const PETAL_COUNTS = [12, 8, 16];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; });
+  document.getElementById('actionBtn').addEventListener('click', () => {
+    mode = (mode + 1) % PETAL_COUNTS.length;
+  });
+
+  function render(){
+    if(!reduced) t += 0.012;
+    const petals = PETAL_COUNTS[mode];
+
+    // Warm architectural vellum draft sheet
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 40, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#F8F2E4');
+    bg.addColorStop(0.65, '#EFE6D2');
+    bg.addColorStop(1, '#DDD0B4');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5;
+    const cy = H * 0.43;
+    const R = Math.min(W, H) * 0.30;
+    const rot = t * 0.08 + (mx - 0.5) * 0.65;
+
+    // Straightedge master mason construction axes
+    ctx.strokeStyle = 'rgba(30,23,18,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 1.65, cy); ctx.lineTo(cx + R * 1.65, cy);
+    ctx.moveTo(cx, cy - R * 1.25); ctx.lineTo(cx, cy + R * 1.25);
+    ctx.stroke();
+
+    // Diagonal compass construction arcs
+    ctx.strokeStyle = 'rgba(142,42,35,0.18)';
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.arc(cx - R * 0.5, cy, R, -0.7, 0.7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + R * 0.5, cy, R, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    // Outer stone masonry rings
+    const rings = [R, R * 0.93, R * 0.68, R * 0.34, R * 0.14];
+    rings.forEach((rad, idx) => {
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = idx === 1 ? '#8E2A23' : '#261C14';
+      ctx.lineWidth = idx === 0 ? 2.6 : 1.4;
+      ctx.stroke();
+    });
+
+    // Gothic pointed lancet petals + outer trefoil oculi
+    const stepA = (Math.PI * 2) / petals;
+    for(let i = 0; i < petals; i++){
+      const a = i * stepA;
+      const midA = a + stepA * 0.5;
+
+      // Radial stone mullion spoke
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * R * 0.14, Math.sin(a) * R * 0.14);
+      ctx.lineTo(Math.cos(a) * R * 0.93, Math.sin(a) * R * 0.93);
+      ctx.strokeStyle = '#261C14';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Pointed Gothic arch inside each sector
+      const rIn = R * 0.34, rOut = R * 0.68;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+      ctx.quadraticCurveTo(
+        Math.cos(a + stepA * 0.25) * rOut * 0.92,
+        Math.sin(a + stepA * 0.25) * rOut * 0.92,
+        Math.cos(midA) * rOut,
+        Math.sin(midA) * rOut
+      );
+      ctx.quadraticCurveTo(
+        Math.cos(a + stepA * 0.75) * rOut * 0.92,
+        Math.sin(a + stepA * 0.75) * rOut * 0.92,
+        Math.cos(a + stepA) * rIn,
+        Math.sin(a + stepA) * rIn
+      );
+      ctx.strokeStyle = i % 2 === 0 ? '#261C14' : '#8E2A23';
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+
+      // Outer circular oculus rose with compass center dot
+      const ox = Math.cos(midA) * R * 0.805;
+      const oy = Math.sin(midA) * R * 0.805;
+      const oR = R * Math.min(0.105, stepA * 0.34);
+      ctx.beginPath(); ctx.arc(ox, oy, oR, 0, Math.PI * 2);
+      ctx.strokeStyle = '#261C14'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      // Inner quatrefoil petals inside oculus
+      for(let q = 0; q < 4; q++){
+        const qa = midA + q * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.arc(ox + Math.cos(qa) * oR * 0.44, oy + Math.sin(qa) * oR * 0.44, oR * 0.38, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(142,42,35,0.68)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // Active compass needle sweeping along the outer radius
+    const sweepA = t * 0.9;
+    ctx.strokeStyle = '#C79634';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(sweepA) * R * 1.08, Math.sin(sweepA) * R * 1.08);
+    ctx.stroke();
+    ctx.fillStyle = '#8E2A23';
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>

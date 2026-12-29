@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Concrete Light Slits · MuseKit Digital Art</title>
+<style>
+  /* TOKENS:BEGIN */
+  :root {
+    --canvas: #0D0E10;
+    --surface: #1B1D21;
+    --ink-primary: #FAF8F5;
+    --ink-secondary: #B8B4AC;
+    --accent: #F59E0B;
+    --border: rgba(250,248,245,0.2);
+  }
+  /* TOKENS:END */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>ANDO // LIGHT</span></div>
+  <div class="hud-links mono"><span>5 SLITS</span><span>VOLUMETRIC</span><span>CONCRETE</span></div>
+  <button class="hud-btn mono" id="actionBtn">SHIFT SUN</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ ARCHITECTURAL CATHEDRAL SLITS ]</div>
+  <h1 class="hero-title">DAYLIGHT</h1>
+</main>
+<script>
+/* ENGINE:BEGIN */
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.6, sunX = 0.62, targetSunX = 0.62;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => { targetSunX = e.clientX / W; });
+  document.getElementById('actionBtn').addEventListener('click', () => { targetSunX = 0.25 + ((targetSunX + 0.35) % 0.6); });
+
+  function render(){
+    if(!reduced) t += 0.012;
+    sunX += (targetSunX - sunX) * 0.05;
+    ctx.fillStyle = '#0D0E10';
+    ctx.fillRect(0, 0, W, H);
+
+    const slant = (sunX - 0.5) * W * 0.85 + Math.sin(t * 0.6) * 40;
+    const slits = [-0.24, -0.12, 0.0, 0.12, 0.24];
+
+    slits.forEach((off, idx) => {
+      const topX = W * (0.5 + off);
+      const wTop = idx === 2 ? 26 : 14;
+      const botX = topX + slant;
+      const wBot = wTop * 4.2;
+
+      const grad = ctx.createLinearGradient(topX, 0, botX, H);
+      grad.addColorStop(0, 'rgba(255,255,255,0.92)');
+      grad.addColorStop(0.35, 'rgba(254,243,199,0.34)');
+      grad.addColorStop(1, 'rgba(245,158,11,0.02)');
+
+      ctx.beginPath();
+      ctx.moveTo(topX - wTop/2, 0);
+      ctx.lineTo(topX + wTop/2, 0);
+      ctx.lineTo(botX + wBot/2, H);
+      ctx.lineTo(botX - wBot/2, H);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    });
+
+    // Subtle concrete horizontal formwork seams
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for(let y = 120; y < H; y += 120){
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+/* ENGINE:END */
+</script>
+</body>
+</html>

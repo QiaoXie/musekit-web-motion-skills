@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MOE Cobalt Prism Gate · MuseKit Digital Art</title>
+<style>
+  :root {
+    --canvas: #040814;
+    --surface: #0B1633;
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #9FBCE0;
+    --accent: #38BDF8;
+    --border: rgba(56,189,248,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--canvas); color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px; pointer-events: none;
+  }
+  .hud-top { top: 0; }
+  .hud-bottom { bottom: 0; font-size: 11px; color: var(--ink-secondary); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; }
+  .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .hud-links { display: flex; gap: 24px; font-size: 11px; letter-spacing: 0.16em; color: var(--ink-secondary); }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: var(--surface); color: var(--ink-primary);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 9px 18px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .hud-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .lower-stage {
+    position: fixed; left: 0; right: 0; bottom: 38px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.26em; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .hero-title {
+    font-size: clamp(44px, 6.2vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96;
+    margin-bottom: 14px; text-shadow: 0 10px 36px rgba(0,0,0,0.72);
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-secondary); max-width: 580px; line-height: 1.55; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<header class="hud hud-top">
+  <div class="brand"><span class="dot"></span><span>MOE // TOP-2</span></div>
+  <div class="hud-links mono"><span>EXPERTS x6</span><span>TOP-2 GATE</span><span>OPTICAL</span></div>
+  <button class="hud-btn mono" id="actionBtn">REROUTE TOP-2</button>
+</header>
+<main class="lower-stage">
+  <div class="eyebrow mono">[ SPARSE EXPERT OPTICAL ROUTER ]</div>
+  <h1 class="hero-title">SPARSE GATE</h1>
+</main>
+<script>
+
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 1.6, activePair = [1, 4], mouseY = 0.45;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pairs = [[0,3],[1,4],[2,5],[0,4],[1,3],[2,4]];
+  let pairIdx = 1;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('pointermove', e => {
+    mouseY = e.clientY / H;
+    const primary = Math.max(0, Math.min(5, Math.floor(mouseY * 6)));
+    activePair = [primary, (primary + 2) % 6];
+  });
+  document.getElementById('actionBtn').addEventListener('click', () => {
+    pairIdx = (pairIdx + 1) % pairs.length;
+    activePair = pairs[pairIdx];
+  });
+
+  function render(){
+    if(!reduced) t += 0.022;
+    ctx.fillStyle = '#040814';
+    ctx.fillRect(0, 0, W, H);
+
+    const cy = H * 0.43;
+    const gateX = W * 0.44;
+    const prismH = Math.min(H * 0.48, 340);
+
+    // Subtle ambient glow behind prism
+    const bgGlow = ctx.createRadialGradient(gateX, cy, 10, gateX, cy, W * 0.36);
+    bgGlow.addColorStop(0, 'rgba(56,189,248,0.16)');
+    bgGlow.addColorStop(1, 'rgba(4,8,20,0)');
+    ctx.fillStyle = bgGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 3 bold incoming token light beams from left into prism
+    for(let i = -1; i <= 1; i++){
+      const sy = cy + i * 56 + Math.sin(t * 1.4 + i) * 14;
+      const ey = cy + i * 24;
+      const grad = ctx.createLinearGradient(0, sy, gateX, ey);
+      grad.addColorStop(0, 'rgba(37,99,235,0.05)');
+      grad.addColorStop(0.65, 'rgba(56,189,248,0.55)');
+      grad.addColorStop(1, 'rgba(253,224,71,0.92)');
+      ctx.beginPath();
+      ctx.moveTo(0, sy);
+      ctx.bezierCurveTo(gateX * 0.4, sy, gateX * 0.7, ey, gateX, ey);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = i === 0 ? 12 : 6;
+      ctx.stroke();
+
+      // Traveling energy pulse
+      const u = (t * 0.55 + (i + 1) * 0.33) % 1;
+      const px = gateX * u;
+      const py = sy + (ey - sy) * (u * u * (3 - 2 * u));
+      ctx.beginPath();
+      ctx.arc(px, py, i === 0 ? 8 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FDE047';
+      ctx.fill();
+    }
+
+    // 6 massive expert output optical pillars on the right
+    const rightStart = gateX + 46;
+    const rightEnd = W * 0.92;
+    for(let i = 0; i < 6; i++){
+      const yNorm = (i - 2.5) / 2.5;
+      const ey = cy + yNorm * (prismH * 0.56);
+      const isActive = activePair.includes(i);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.0 + i);
+
+      // Routing beam from prism to pillar
+      ctx.beginPath();
+      ctx.moveTo(gateX + 18, cy + yNorm * 32);
+      ctx.bezierCurveTo(gateX + 120, cy + yNorm * 32, gateX + 140, ey, rightStart + 90, ey);
+      ctx.strokeStyle = isActive ? '#38BDF8' : 'rgba(56,189,248,0.12)';
+      ctx.lineWidth = isActive ? 5 : 1.5;
+      ctx.stroke();
+
+      // Giant expert light bar
+      const barX = rightStart + 90;
+      const barW = (rightEnd - barX) * (isActive ? (0.78 + 0.18 * pulse) : 0.38);
+      const barH = isActive ? 26 : 12;
+      const bGrad = ctx.createLinearGradient(barX, ey, barX + barW, ey);
+      if(isActive){
+        bGrad.addColorStop(0, '#FDE047');
+        bGrad.addColorStop(0.25, '#38BDF8');
+        bGrad.addColorStop(1, 'rgba(37,99,235,0.15)');
+      } else {
+        bGrad.addColorStop(0, 'rgba(56,189,248,0.22)');
+        bGrad.addColorStop(1, 'rgba(56,189,248,0.03)');
+      }
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(barX, ey - barH / 2, barW, barH);
+
+      if(isActive){
+        ctx.shadowColor = '#38BDF8';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(barX, ey - barH / 2, 6, barH);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // Central monumental optical gating prism
+    ctx.save();
+    ctx.translate(gateX, cy);
+    const pGrad = ctx.createLinearGradient(-28, -prismH/2, 28, prismH/2);
+    pGrad.addColorStop(0, 'rgba(56,189,248,0.12)');
+    pGrad.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+    pGrad.addColorStop(1, 'rgba(37,99,235,0.12)');
+    ctx.fillStyle = pGrad;
+    ctx.strokeStyle = 'rgba(224,242,254,0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -prismH * 0.52);
+    ctx.lineTo(32, -prismH * 0.36);
+    ctx.lineTo(32, prismH * 0.36);
+    ctx.lineTo(0, prismH * 0.52);
+    ctx.lineTo(-32, prismH * 0.36);
+    ctx.lineTo(-32, -prismH * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner specular ridge
+    ctx.beginPath();
+    ctx.moveTo(0, -prismH * 0.52);
+    ctx.lineTo(0, prismH * 0.52);
+    ctx.strokeStyle = 'rgba(253,224,71,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

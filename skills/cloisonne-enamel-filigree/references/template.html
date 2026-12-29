@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<!-- MuseKit Visual Source of Truth: Extract /* TOKENS:BEGIN..END */ and /* ENGINE:BEGIN..END */; adapt overflow:hidden and replace all demo copy for production -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloisonne Enamel Filigree · MuseKit Digital Art</title>
+  <style>
+    /* TOKENS:BEGIN */
+  :root {
+      --canvas: #040B1A;
+      --surface: #0B1733;
+      --ink: #FEFCE8;
+      --ink-muted: #B8C4DF;
+      --accent: #F59E0B;
+      --border: rgba(245,158,11,0.32);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  /* TOKENS:END */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas#stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 36px; pointer-events: none;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink);
+      pointer-events: auto;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-meta {
+      display: flex; gap: 22px; font-family: var(--font-mono);
+      font-size: 11px; letter-spacing: 0.14em; color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .cta-pill {
+      pointer-events: auto; cursor: pointer;
+      padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(10,14,22,0.52);
+      color: var(--ink); font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      backdrop-filter: blur(12px); transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .cta-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .lower-stage {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      z-index: 8; width: min(780px, 88vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    }
+    .headline {
+      font-size: clamp(46px, 6.2vw, 84px); font-weight: 800;
+      letter-spacing: -0.04em; line-height: 0.96; color: var(--ink);
+      text-shadow: 0 10px 44px rgba(0,0,0,0.65);
+    }
+    .tagline {
+      max-width: 560px; font-size: 13.5px; line-height: 1.55;
+      color: var(--ink-muted); padding: 8px 18px; border-radius: 999px;
+      background: rgba(8,11,18,0.56); border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .foot {
+      position: fixed; left: 36px; right: 36px; bottom: 18px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+      color: var(--ink-muted); pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stage" aria-label="Cloisonne Enamel Filigree"></canvas>
+  <header class="hud-top">
+    <div class="brand"><span class="brand-dot"></span>ENAMEL // FILIGREE</div>
+    <div class="nav-meta"><span>GOLD WIRE</span><span>SAPPHIRE</span><span>ENAMEL</span></div>
+    <button class="cta-pill" id="actionBtn" type="button">POLISH GLAZE</button>
+  </header>
+  <main class="lower-stage">
+    <div class="kicker">[ CLOISONNE GOLD WIRE MANDALA ]</div>
+    <h1 class="headline">CLOISONNE</h1>
+  </main>
+<script>
+/* ENGINE:BEGIN */
+(function(){
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let t = 0.5, sheenBoost = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  document.getElementById('actionBtn').addEventListener('click', () => { sheenBoost = 1.0; });
+
+  function render(){
+    if(!reduced) t += 0.01;
+    sheenBoost *= 0.94;
+    ctx.fillStyle = '#040B1A';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.40;
+    const R = Math.min(W, H) * 0.29;
+
+    // Deep sapphire cloisonne plate base
+    const plateGrad = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.25, R * 0.08, cx, cy, R);
+    plateGrad.addColorStop(0, '#1D4ED8');
+    plateGrad.addColorStop(0.55, '#0F2A6B');
+    plateGrad.addColorStop(1, '#071436');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = plateGrad; ctx.fill();
+
+    // Animated gold metallic wire gradient
+    const shimmer = Math.cos(t * 1.4 + sheenBoost * 3.0) * R;
+    const goldGrad = ctx.createLinearGradient(cx - R + shimmer * 0.4, cy - R, cx + R + shimmer * 0.4, cy + R);
+    goldGrad.addColorStop(0, '#B45309');
+    goldGrad.addColorStop(0.35, '#FDE68A');
+    goldGrad.addColorStop(0.55, '#F59E0B');
+    goldGrad.addColorStop(0.8, '#FEF3C7');
+    goldGrad.addColorStop(1, '#92400E');
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.08);
+
+    // 12 outer lotus petals filled with turquoise & vermilion enamel
+    const petals = 12;
+    for(let i = 0; i < petals; i++){
+      const ang = (i / petals) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(ang);
+
+      // Outer turquoise petal
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.36);
+      ctx.bezierCurveTo(R * 0.20, -R * 0.56, R * 0.18, -R * 0.84, 0, -R * 0.94);
+      ctx.bezierCurveTo(-R * 0.18, -R * 0.84, -R * 0.20, -R * 0.56, 0, -R * 0.36);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(14,165,233,0.48)' : 'rgba(225,29,72,0.44)';
+      ctx.fill();
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = 2.6; ctx.stroke();
+
+      // Inner filigree scroll curl inside each petal
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.44);
+      ctx.bezierCurveTo(R * 0.09, -R * 0.62, R * 0.07, -R * 0.78, 0, -R * 0.82);
+      ctx.bezierCurveTo(-R * 0.07, -R * 0.78, -R * 0.09, -R * 0.62, 0, -R * 0.44);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(245,158,11,0.28)' : 'rgba(56,189,248,0.32)';
+      ctx.fill();
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Rim beaded jewel dot
+      ctx.beginPath(); ctx.arc(0, -R * 0.985, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FDE68A'; ctx.fill();
+      ctx.restore();
+    }
+
+    // Concentric filigree rings & central imperial jade-gold rosette
+    [R, R * 0.95, R * 0.38, R * 0.22].forEach((rr, idx) => {
+      ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = goldGrad;
+      ctx.lineWidth = idx === 0 ? 4.2 : 2.2;
+      ctx.stroke();
+    });
+
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.21, 0, Math.PI * 2);
+    ctx.fillStyle = '#0D9488'; ctx.fill();
+    ctx.strokeStyle = goldGrad; ctx.lineWidth = 2.5; ctx.stroke();
+
+    for(let i = 0; i < 8; i++){
+      ctx.save();
+      ctx.rotate((i / 8) * Math.PI * 2);
+      ctx.beginPath();
+      ctx.ellipse(0, -R * 0.11, R * 0.04, R * 0.09, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#E11D48'; ctx.fill();
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.055, 0, Math.PI * 2);
+    ctx.fillStyle = '#FDE68A'; ctx.fill();
+    ctx.restore();
+
+    if(!reduced) requestAnimationFrame(render);
+  }
+  render();
+})();/* ENGINE:END */
+</script>
+</body>
+</html>
